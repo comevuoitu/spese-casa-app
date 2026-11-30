@@ -1,0 +1,29 @@
+SPESE DI CASA - COMPONENTI DI TERZE PARTI / THIRD-PARTY COMPONENTS
+
+Spese di casa (codice dell'app e dello script) è Copyright (C) 2026 comevuoitu,
+con licenza GNU General Public License versione 3 o successiva (file LICENSE).
+Usa anche questi componenti di altri, con le loro licenze, tutte compatibili con la GPL versione 3.
+
+1. ExcelJS 4.4.0 (file lib/exceljs.min.js, incluso così com'è)
+   Uso: creare i file Excel scaricabili dall'app.
+   Licenza: MIT. Copyright (c) 2014-2019 Guyon Roche.
+   https://github.com/exceljs/exceljs
+   Il file contiene anche le dipendenze di ExcelJS, ognuna con la sua nota di licenza dentro il file,
+   tra cui: JSZip (doppia licenza MIT o GPLv3, Copyright (c) 2009-2016 Stuart Knightley),
+   buffer (MIT, Feross Aboukhadijeh), xmlchars (MIT, Louis-Dominique Dubeau) e altre librerie
+   con licenze permissive (MIT, ISC, BSD).
+
+2. Caratteri Figtree e Fredoka
+   Uso: caratteri del testo e dei titoli. Non sono inclusi nei file dell'app: il browser li scarica
+   da Google Fonts (fonts.googleapis.com) quando apre l'app.
+   Licenza: SIL Open Font License 1.1.
+   Figtree: Copyright The Figtree Project Authors (Erik D. Kennedy). https://fonts.google.com/specimen/Figtree
+   Fredoka: Copyright The Fredoka Project Authors (Milena Brandão). https://fonts.google.com/specimen/Fredoka
+
+Le illustrazioni (casa, box, pannello solare, fornello, veicoli), le icone e il resto del codice
+sono stati scritti per questa app e rientrano nella licenza GPL versione 3 dell'app.
+
+----
+English summary: Spese di casa is GPL-3.0-or-later. It ships ExcelJS 4.4.0 (MIT, with its bundled
+dependencies under permissive licences, including JSZip under MIT or GPLv3) and loads the Figtree and
+Fredoka fonts from Google Fonts (SIL Open Font License 1.1). All are compatible with GPL-3.0.

@@ -1,8 +1,16 @@
+/*
+ * Spese di casa
+ * Copyright (C) 2026 comevuoitu
+ * This program is free software: you can redistribute it and/or modify it under the terms of the
+ * GNU General Public License as published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version. This program is distributed WITHOUT ANY WARRANTY;
+ * see the file LICENSE or https://www.gnu.org/licenses/gpl-3.0.html.
+ */
 "use strict";
 /* Spese di casa: PWA. Data live in Google Drive (dati.json) through a personal Apps Script; a Google Sheet copy is rebuilt after each change. */
 
 // ---------------------------------------------------------------- config & state
-const VERSION = "1.7.1";
+const VERSION = "1.9";
 const LS = { cfg: "spese.cfg", cache: "spese.cache" };
 const TEST = window.SPESE_TEST || null;
 
@@ -330,6 +338,7 @@ function render() {
   const app = $("#app");
   if (!S.data) return;
   if (needsRekey(S.data) && !S.rekeying) { S.rekeying = true; setTimeout(() => { commit({ op: "rekey" }); S.rekeying = false; }, 0); }
+  S.lastCW = CW();
   const r = route(); const v = ROUTES[r.name] || ROUTES.home;
   const out = v(r.arg);
   $("#title").textContent = out.title;
@@ -436,7 +445,7 @@ ROUTES.utenza = arg => {
   let chart = "";
   if (ch.length > 1) {
     const vals = ch.map(b => b.importo / daysBetween(b.dal, b.al) * 30); const max = Math.max(...vals) * 1.15;
-    const W = 340, Hh = 140, bw = W / ch.length;
+    const W = CW(), Hh = CH(140), bw = W / ch.length;
     chart = `<div class="chart"><svg viewBox="0 0 ${W} ${Hh + 22}">
       ${[0.5, 1].map(f => `<line x1="0" x2="${W}" y1="${Hh - Hh * f / 1.15}" y2="${Hh - Hh * f / 1.15}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="2" y="${Hh - Hh * f / 1.15 - 3}">${Math.round(max / 1.15 * f)} €</text>`).join("")}
       ${ch.map((b, i) => { const h = vals[i] / max * Hh; const lastB = i === ch.length - 1; return `<rect x="${i * bw + bw * 0.18}" y="${Hh - h}" width="${bw * 0.64}" height="${h}" rx="3" fill="${lastB ? "var(--accent)" : "color-mix(in srgb, var(--accent) 45%, transparent)"}"><title>${dmy(b.dal)}: ${eur(b.importo)}</title></rect>`; }).join("")}
@@ -493,7 +502,7 @@ ROUTES.costounit = arg => {
   const pts = st.all.slice(-24); const vals = pts.map(b => b.pu);
   const lo = Math.min(...vals, st.avg12 || Infinity), hi = Math.max(...vals, st.avg12 || 0);
   const pad = (hi - lo) * 0.15 || hi * 0.1, y0 = Math.max(0, lo - pad), y1 = hi + pad;
-  const W = 340, Hh = 150, L = 4, R = 4, X = i => pts.length === 1 ? W / 2 : L + i * (W - L - R) / (pts.length - 1), Y = v => Hh - (v - y0) / (y1 - y0) * (Hh - 10);
+  const W = CW(), Hh = CH(150), L = 4, R = 4, X = i => pts.length === 1 ? W / 2 : L + i * (W - L - R) / (pts.length - 1), Y = v => Hh - (v - y0) / (y1 - y0) * (Hh - 10);
   const path = pts.map((b, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(b.pu).toFixed(1)}`).join(" ");
   const ticks = [y0 + (y1 - y0) * 0.25, y0 + (y1 - y0) * 0.75];
   const step = Math.max(1, Math.ceil(pts.length / 6));
@@ -608,8 +617,22 @@ ROUTES.impostazioni = () => ({ title: "Impostazioni", tab: "impostazioni", html:
   <div class="small">L'app non salva i dati altrove: sul dispositivo tiene solo una copia per aprirsi subito e funzionare offline. Prima di ogni ripristino lo script salva comunque una copia dei dati attuali.</div>` });
 
 // ---------------------------------------------------------------- sheets (forms)
-function openSheet(html) { $("#sheet").innerHTML = '<div class="grab"></div>' + html; $("#sheet").classList.add("open"); $("#scrim").classList.add("open"); }
-function closeSheet() { $("#sheet").classList.remove("open"); $("#scrim").classList.remove("open"); }
+// with mouse and keyboard the open panel takes the focus and gives it back when it closes (not on touch: it would pop up the keyboard)
+const FINE = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
+function openSheet(html) {
+  if (!$("#sheet").classList.contains("open")) S.lastFocus = document.activeElement;
+  $("#sheet").innerHTML = '<div class="grab"></div>' + html; $("#sheet").classList.add("open"); $("#scrim").classList.add("open");
+  if (FINE()) setTimeout(() => { const f = $("#sheet").querySelector("input:not([type=hidden]):not([hidden]):not([readonly]), select, textarea, button.primary, button"); if (f) f.focus({ preventScroll: true }); }, 60);
+}
+function closeSheet() {
+  $("#sheet").classList.remove("open"); $("#scrim").classList.remove("open");
+  const f = S.lastFocus; S.lastFocus = null;
+  if (f && f !== document.body && document.contains(f) && FINE()) try { f.focus({ preventScroll: true }); } catch (e) {}
+  if ($("#sheet").contains(document.activeElement)) document.activeElement.blur();
+}
+// charts are drawn at the real width of the content, so their text keeps its size on a computer screen
+const CW = () => { const m = $("#app"); const w = m ? m.clientWidth - 32 : 340; return Math.round(Math.max(300, Math.min(w, 960))); };
+const CH = (h) => CW() > 520 ? Math.round(h * 1.35) : h;
 const opt = (vals, sel) => vals.map(v => { const [k, l] = Array.isArray(v) ? v : [v, v]; return `<option value="${esc(k)}"${k === (sel ?? "") ? " selected" : ""}>${esc(l || "Nessuna")}</option>`; }).join("");
 const contiSel = (id, val) => { const l = S.data.conti.slice(); if (val && !l.includes(val)) l.push(val); return `<select id="${id}"><option value="">Non indicato</option>${opt(l, val)}<option value="__new">Altro conto…</option></select><input id="${id}-new" placeholder="Nome del nuovo conto" hidden>`; };
 function readConto(id) { let v = $("#" + id).value; if (v === "__new") { v = $("#" + id + "-new").value.trim(); if (v && !S.data.conti.includes(v)) commit({ op: "conto", name: v }); } return v || null; }
@@ -1030,7 +1053,7 @@ function costChart(rows, f) {
   for (let i = 11; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push(`${d.getFullYear()}-${pad(d.getMonth() + 1)}`); }
   const vals = months.map(m => rows.filter(x => (x.date || "").startsWith(m)).reduce((s, x) => s + (f(x) || 0), 0));
   if (!vals.some(Boolean)) return "";
-  const max = Math.max(...vals) * 1.15, W = 340, Hh = 120, bw = W / 12;
+  const max = Math.max(...vals) * 1.15, W = CW(), Hh = CH(120), bw = W / 12;
   return `<div class="chart"><svg viewBox="0 0 ${W} ${Hh + 22}">
     <line x1="0" x2="${W}" y1="${Hh - Hh / 1.15}" y2="${Hh - Hh / 1.15}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="2" y="${Hh - Hh / 1.15 - 3}">${Math.round(max / 1.15)} €</text>
     ${vals.map((v, i) => { const h = v / max * Hh; return `<rect x="${i * bw + bw * 0.18}" y="${Hh - h}" width="${bw * 0.64}" height="${h}" rx="3" fill="${i === 11 ? "var(--accent)" : "color-mix(in srgb, var(--accent) 45%, transparent)"}"><title>${months[i]}: ${eur(v)}</title></rect>`; }).join("")}
@@ -1286,6 +1309,7 @@ function confetti() {
 // ---------------------------------------------------------------- events
 document.addEventListener("click", async e => {
   const t = e.target;
+  if (t.closest("#newbtn")) return newEntry();
   const pay = t.closest("[data-pay]"); if (pay) { e.stopPropagation(); return payForm(pay.dataset.pay); }
   const ed = t.closest("[data-edit]"); if (ed) return movForm(ed.dataset.edit);
   const go = t.closest("[data-go]"); if (go) { location.hash = go.dataset.go; return; }
@@ -1325,6 +1349,18 @@ document.addEventListener("click", async e => {
     }
   }
 });
+// computer: keyboard shortcuts (N new, / search, 1-4 sections, Esc closes) and charts redrawn when the width changes a lot
+function newEntry() { if (!S.data) return; const r = route(); if (r.name === "veicolo") { const b = document.querySelector("[data-gadd]"); if (b) return b.click(); } if (r.name === "utenza") { const b = document.querySelector("[data-newbill]"); if (b) return b.click(); } movForm(); }
+document.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || !S.data) return;
+  const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  if ($("#sheet").classList.contains("open")) return;
+  const k = e.key;
+  if (k === "n" || k === "N") { e.preventDefault(); return newEntry(); }
+  if (k === "/") { e.preventDefault(); if (route().name !== "movimenti") location.hash = "#movimenti"; setTimeout(() => { const q = $("#q"); if (q) q.focus(); }, 80); return; }
+  const tabs = { 1: "#home", 2: "#scadenze", 3: "#movimenti", 4: "#impostazioni" }; if (tabs[k]) { e.preventDefault(); location.hash = tabs[k]; }
+});
+let rsT = 0; addEventListener("resize", () => { clearTimeout(rsT); rsT = setTimeout(() => { const w = CW(); if (S.data && Math.abs(w - (S.lastCW || w)) > 40) render(); S.lastCW = w; }, 200); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-edit],[data-gedit],[data-dl]")) { e.preventDefault(); e.target.click(); } });
 document.addEventListener("change", e => {
   const t = e.target;

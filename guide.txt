@@ -1,6 +1,8 @@
 # Spese di casa: getting started guide
 
-Guide version: 1.7.1. It applies to app version 1.7.1 and to the `Code.gs` script version 1.6. Versione italiana: `GUIDA.md` (nell'app: Impostazioni, "Guida").
+**App address:** https://comevuoitu.github.io/spese-casa-app/
+
+Guide version: 1.9. It applies to app version 1.9 and to script version 1.6. Versione italiana: nell'app, Impostazioni, "Guida" (file `guida.txt`).
 
 This guide is written to be followed by a person or by an AI assistant helping a person. Each step says what to do, what you should see at the end, and what to do if that does not happen.
 
@@ -18,20 +20,18 @@ It has three parts:
 
 Whoever publishes the app cannot see your data. Your data lives only on your Drive.
 
-## What the kit contains
+## Where to start
 
-- `GUIDA.md`: this guide in Italian (the same one shown in the app under Impostazioni, "Guida").
-- `GUIDE.md`: this guide in English.
-- `Code.gs`: the script to copy into your Google account.
-- `Versioni.txt`: version history (in Italian).
-- `dati-vuoti.json`: an empty data file. Only needed in special cases (see "Common problems"); normally do not use it.
-- `app/`: all the app files, to be published on GitHub Pages (see "Publishing the app on GitHub Pages"). Only the person who publishes the app needs them. If you use an app someone else has published, do not touch them.
+- **Someone in your household already uses the app and gave you the script address and the key:** you don't need to create anything. Go straight to step 3, enter what they gave you and tap **Collega** (Connect). You will see the same data as them. Then install the app (step 4).
+- **You want to use the app with your own data:** follow all the steps from step 1. It takes about 15 minutes, once.
+
+The app is published and updated by its maintainer: you don't install or publish anything on a website. App updates arrive by themselves; the script you update yourself when needed (see "Updating the script").
 
 ## What you need
 
 - A Google account (Gmail is fine).
 - A computer with a browser for steps 1 and 2. From step 3 on, a phone is enough.
-- The app address: `https://comevuoitu.github.io/spese-casa-app/`. If the person who gave you the kit gave you a different address, use that one. If you want to publish the app yourself, first follow "Publishing the app on GitHub Pages".
+- The app address: `https://comevuoitu.github.io/spese-casa-app/`.
 - About 15 minutes.
 
 ## Step 1: create the script in your Google account
@@ -40,7 +40,7 @@ Whoever publishes the app cannot see your data. Your data lives only on your Dri
 2. Click **New project** (Nuovo progetto).
 3. At the top left, click **Untitled project** (Progetto senza titolo) and rename it `Spese di casa`.
 4. In the open file (`Code.gs` or `Codice.gs`), select all the text and delete it.
-5. Open the kit's `Code.gs` in a text editor, copy **all** of it and paste it in place of the deleted text.
+5. In another browser tab open `https://comevuoitu.github.io/spese-casa-app/script-google.txt`: it is the script, with no key in it. Select all the text (Cmd+A on Mac, Ctrl+A on Windows), copy it and paste it in place of the deleted text.
 6. Find the line `const CHIAVE = 'SCRIVI-QUI-LA-TUA-CHIAVE';` and replace `SCRIVI-QUI-LA-TUA-CHIAVE` with a secret key you make up. (`CHIAVE` means "key".)
    - Key rules: at least 8 characters, better 20 or more; only letters, digits and hyphens; no spaces, no apostrophes.
    - Example of the correct format (do not use this one): `const CHIAVE = 'green-cat-thirty-seven-windows';`
@@ -76,7 +76,7 @@ Whoever publishes the app cannot see your data. Your data lives only on your Dri
 
 ## Step 3: connect the app and start
 
-1. On your phone or computer, open the app address: `https://comevuoitu.github.io/spese-casa-app/` (or the one you were given).
+1. On your phone or computer, open the app address: `https://comevuoitu.github.io/spese-casa-app/`.
 2. The screen **Collega Google Drive** (Connect Google Drive) appears.
    - In **Indirizzo dello script** (Script address), paste the URL ending in `/exec`.
    - In **Chiave segreta** (Secret key), type the key from step 1, exactly (upper and lower case matter).
@@ -95,12 +95,56 @@ Whoever publishes the app cannot see your data. Your data lives only on your Dri
 
 ## Step 4: install the app
 
-The app also works in the browser, but once installed it opens like a normal app, full screen and even offline.
+The app also works in the browser, but once installed it opens like a normal app, full screen, even offline, and updates by itself. Choose your system.
 
-- **iPhone and iPad:** open the app address in **Safari**, tap **Share** (Condividi; the square with an arrow), then **Add to Home Screen** (Aggiungi alla schermata Home).
-- **Android:** open the address in **Chrome**. In the app go to **Impostazioni** (Settings) and tap **Installa l'app su questo dispositivo** (Install the app on this device). If the button is not there, use Chrome's ⋮ menu, then **Add to Home screen** (Aggiungi a schermata Home) and **Install** (Installa).
-- **Mac:** open the address in **Safari**, then the **File** menu, **Add to Dock** (Aggiungi al Dock).
-- **Windows or Chrome on a computer:** open the address in Chrome or Edge and click the install icon in the address bar.
+### iPhone and iPad (iOS, iPadOS)
+
+1. Open `https://comevuoitu.github.io/spese-casa-app/` in **Safari** (not another browser, not from a link inside another app).
+2. Tap **Share** (Condividi), the square with the upward arrow. On iPad it is at the top right.
+3. Scroll and tap **Add to Home Screen** (Aggiungi alla schermata Home), then **Add** (Aggiungi).
+
+**Expected result:** the Home Screen shows the blue icon with the house, "Spese casa". Open the app from there.
+
+### Android
+
+1. Open `https://comevuoitu.github.io/spese-casa-app/` in **Chrome**, typing the address in the address bar (not from a link inside another app, not in incognito).
+2. Connect the app (step 3), then go to **Impostazioni** (Settings) and tap **Installa l'app su questo dispositivo** (Install the app on this device), then **Install** (Installa).
+3. If that button is not there: Chrome's ⋮ menu at the top right, **Add to Home screen** (Aggiungi a schermata Home), then **Install** (Installa).
+
+**Expected result:** the app appears among the phone's apps. Long-pressing the icon shows the shortcuts **Scadenze** (Deadlines), **Movimenti** (Transactions) and **Veicoli** (Vehicles).
+
+### Mac (macOS)
+
+1. Open `https://comevuoitu.github.io/spese-casa-app/` in **Safari** (macOS Sonoma or later).
+2. **File** menu, then **Add to Dock** (Aggiungi al Dock), then **Add** (Aggiungi).
+3. Alternatively, with **Chrome**: the install icon at the right of the address bar (a screen with an arrow), or ⋮ menu, **Cast, save and share** (Trasmetti, salva e condividi), **Install page as app** (Installa pagina come app).
+
+**Expected result:** the app is in the Dock and in the Applications folder, and opens in its own window.
+
+### Windows (PC)
+
+1. Open `https://comevuoitu.github.io/spese-casa-app/` in **Edge** or **Chrome**.
+2. **Edge:** **…** menu at the top right, **Apps** (App), **Install this site as an app** (Installa questo sito come app). **Chrome:** the install icon in the address bar, or ⋮ menu, **Cast, save and share** (Trasmetti, salva e condividi), **Install page as app** (Installa pagina come app).
+3. Confirm with **Install** (Installa).
+
+**Expected result:** the app is in the Start menu and can be pinned to the taskbar.
+
+On each new device, the first time you open the app, enter the script address and the key (step 3, or just **Collega** if the data already exists).
+
+## Using the app on a computer
+
+On a wide screen (1000 pixels and more) the app changes layout by itself: the sections move to a bar on the left, a **Nuova spesa** (New expense) button is always visible, the content gets wider, forms open in the middle like windows and charts use the full width. On the phone it stays as it is.
+
+Keyboard shortcuts (when you are not typing in a field):
+
+| Key | What it does |
+|---|---|
+| N | new expense (inside a bill or a vehicle page: a new entry for that page) |
+| / | search transactions |
+| 1, 2, 3, 4 | Home, Scadenze, Movimenti, Impostazioni |
+| Esc | closes the open window |
+
+When a form opens, the cursor is already in the first field; when you close it, it goes back where you were.
 
 ## First steps in the app
 
@@ -128,7 +172,7 @@ Send the key in a separate message. With the key, anyone can read and change all
 
 To revoke someone's access: change the key in the script and publish a new version (see below), then enter the new key on your own devices (**Impostazioni**, **Cambia collegamento**, "Change connection").
 
-To let someone use the app **with their own data**, send them this kit: they follow the guide from step 1 with their own Google account.
+To let someone use the app **with their own data**, send them the app address (https://comevuoitu.github.io/spese-casa-app/) and tell them to read the guide inside the app (connection screen, "Prima volta? Leggi la guida · Guide", then "English"): they follow the steps from step 1 with their own Google account.
 
 ## Backups and security
 
@@ -139,74 +183,18 @@ To let someone use the app **with their own data**, send them this kit: they fol
 
 ## Updating the script to a new version
 
-When you receive a new `Code.gs`:
+Only needed when the version history (in **Impostazioni**, **Novità e versioni**) says "Script Google: da aggiornare" ("update the Google script"). If it says "non serve aggiornarlo" ("no update needed"), do nothing.
 
 1. Open `https://script.google.com`, then the **Spese di casa** project.
 2. First copy your key from the line `const CHIAVE = '...';` and keep it aside.
-3. Delete all the text in `Code.gs` and paste the new one.
+3. Open `https://comevuoitu.github.io/spese-casa-app/script-google.txt`, copy all the text, then in Apps Script delete all the text in `Code.gs` and paste the new one.
 4. Put your key back in the `const CHIAVE` line. Save.
 5. Click **Deploy** (Esegui il deployment), then **Manage deployments** (Gestisci deployment), then the **pencil** (Edit).
 6. Under **Version** (Versione) choose **New version** (Nuova versione) and click **Deploy** (Esegui il deployment).
 
 **Important:** do not create a "New deployment" to update. With "Manage deployments" the `/exec` address stays the same and you do not need to reconnect your devices. A new deployment changes the address.
 
-The script version is written in the first comment line of `Code.gs`. `Versioni.txt` says for each version whether the script needs updating ("Script Google: da aggiornare" means "update the Google script"; "non serve aggiornarlo" means "no update needed").
-
-## Publishing the app on GitHub Pages
-
-Only for the person who publishes the app (once, then at each new version). If you use an app published by someone else, skip this part. GitHub Pages is free and has no credits to run out.
-
-Before you start:
-
-- With a free account the repository must be **public**: anyone can read the app's code. That is fine, because the app contains no personal data. **Never upload** `dati.json`, `dati-vuoti.json`, `Code.gs` or any file containing the key.
-- The app address will be `https://USERNAME.github.io/spese-casa-app/`, where `USERNAME` is your GitHub account name and `spese-casa-app` the repository name.
-- Use **Chrome** on the computer to upload files: it lets you drag folders too.
-
-### First publication
-
-1. Go to `https://github.com` and create a free account if you don't have one (**Sign up**). Choose the username carefully: it becomes part of the app address.
-2. At the top right click **+**, then **New repository**.
-3. Fill in:
-   - **Repository name**: `spese-casa-app`
-   - Visibility: **Public**
-   - Leave everything else as it is (no README, no .gitignore, no licence).
-   - Click **Create repository**.
-4. On the empty repository page click the link **uploading an existing file** (or **Add file**, then **Upload files**).
-5. On your computer open the kit's `app` folder, select **everything inside it** (files and folders: `index.html`, `app.js`, `art.js`, `styles.css`, `sw.js`, `manifest.webmanifest`, `guida.txt`, `guide.txt`, `Versioni.txt`, `README.md`, and the folders `icons` and `lib`) and drag it onto the page. Do not drag the `app` folder itself, and do not drag the whole kit: `index.html` must end up at the root of the repository.
-6. Wait for the upload to finish, then click **Commit changes** at the bottom.
-7. Check: on the repository's main page you must see `index.html` and the folders `icons` and `lib` directly, with no `app` folder around them. If you see an `app` folder, you dragged the folder itself: upload its contents again as in point 5, then delete the `app` folder (open it, **⋯** menu at the top right, **Delete directory**).
-8. Click **Settings** (at the top of the repository), then **Pages** on the left.
-9. Under **Build and deployment**, set **Source** to **Deploy from a branch**. Under **Branch** choose `main` and the folder `/ (root)`, then click **Save**.
-10. Wait one to three minutes and reload the **Pages** page: **Your site is live at** appears at the top, with the app address.
-
-**Expected result:** opening the address (also in a private/incognito window) shows the **Collega Google Drive** screen. If you see "404", wait a few more minutes; if it stays, check point 7.
-
-### Publishing a new version
-
-1. Open the `spese-casa-app` repository on github.com.
-2. Click **Add file**, then **Upload files**.
-3. Drag everything inside the new version's `app` folder. Files with the same name are replaced.
-4. Click **Commit changes**.
-5. After a few minutes the site is updated. GitHub caches files for up to about 10 minutes, so devices may see the new version a little later. Close and reopen the app, even twice; the version number is shown in **Impostazioni**.
-
-The history of every upload stays in GitHub, in the repository's **Commits** tab. Keep the kit zip files as well.
-
-### Other services
-
-Any static hosting service works, with these rules: publish the **contents** of the `app/` folder with `index.html` at the root; the site must use **HTTPS** and be **public**, with no password or login (a private site also prevents installation on Android). Examples: **Cloudflare Pages** (Workers & Pages, Pages project, **Upload assets**) or **Netlify** (**Deploy manually**). Netlify's free plan has monthly credits: when they run out, the site is suspended until the next month.
-
-## Moving the app to a new address
-
-This happens if you switch service (for example from Netlify to GitHub Pages) or change name. The data and the script **do not change**: only the app address changes, and for your devices it is a new app.
-
-1. Publish the app at the new address and check that it opens (see above).
-2. On each device, **before** switching: open the old app and check that **Salvato** (Saved) is shown at the top, so no change is left unsent.
-3. On the same device open the new address, enter the usual **script address** and **key**, and tap **Collega**. Your data appears by itself. "Inizia da zero" is not needed and does not appear.
-4. Install the app from the new address (see "Step 4") and delete the old icon from the Home screen or the Dock.
-5. Do the same for everyone who uses the same data.
-6. When everyone has moved to the new address, you can delete the old site.
-
-You can find the script address again at `https://script.google.com`, project **Spese di casa**, **Deploy** (Esegui il deployment), **Manage deployments** (Gestisci deployment): it is the URL under **Web app** (Applicazione web). The key is in the script's `const CHIAVE` line.
+The script version is written in its first comment lines. The version history says for each version whether the script needs updating.
 
 ## Common problems
 
@@ -219,24 +207,21 @@ You can find the script address again at `https://script.google.com`, project **
 | "Google Drive non raggiungibile" (Google Drive unreachable) | No network. The app keeps working and saves as soon as the network is back. |
 | "Collegato! Ora i dati" appears on a Drive that should already have data | The script belongs to a different Google account, or `dati.json` was moved or renamed. Check that `dati.json` is in **Spese di casa** on Drive. If you have a backup, use **Carica un dati.json** (Upload a dati.json). |
 | The Google Sheet does not show a new entry | In **Impostazioni** tap **Aggiorna il foglio Google** (Update the Google Sheet). |
-| Android says "This app can't be installed" (Questa app non può essere installata) | The app's site is private or requires a login. It must be public (see "Publishing the app on GitHub Pages", "Other services"). Then clear the site's data in Chrome and try again. |
-| The new GitHub address shows "404" | Wait a few minutes after point 9. If it stays, in **Settings**, **Pages** check that the source is `main` and `/ (root)`, and that `index.html` is at the root of the repository. |
-| On Netlify, a "Netlify" label sits at the bottom right and the app's tab bar is slightly higher | It is the badge of Netlify's free plan; the app leaves room for it on purpose. You can tap the badge and choose **Hide this badge**. There is no badge on GitHub Pages. |
+| Android says "This app can't be installed" (Questa app non può essere installata) | Open the app address by typing it in Chrome's address bar, not from a link inside another app and not in incognito. Clear the site's data in Chrome (⋮ menu, Settings, Site settings, All sites) and try again. |
+| The app address does not open or shows "404" | It is a problem for whoever publishes the app: let them know. Your data is safe on your Drive. If you had already installed the app, it usually keeps opening from the copy saved on the device. |
 | After an update you still see the old version | Fully close the app and reopen it, even twice. The version is shown in **Impostazioni**. |
-
-`dati-vuoti.json` is only for when "Inizia da zero" does not work: in that case, on the "Collegato! Ora i dati" screen, tap **Carica un dati.json** and choose that file.
 
 ## Technical reference (for AI assistants and the curious)
 
 Useful facts for helping someone set up or troubleshoot. Not needed for normal use.
 
-- The app is a static PWA (HTML, CSS, JavaScript) with no server of its own and no personal data in its code. All paths are relative, so it also works in a subfolder such as `USERNAME.github.io/spese-casa-app/`.
-- The in-app guide reads `guida.txt` (same text as `GUIDA.md`) or, in English, `guide.txt` (same text as `GUIDE.md`). The `.txt` extension stops GitHub Pages from turning the Markdown file into an HTML page.
+- The app is a static PWA (HTML, CSS, JavaScript) published on GitHub Pages at `https://comevuoitu.github.io/spese-casa-app/`, with no server of its own and no personal data in its code. All users use the same app; each has their own script and their own data.
+- The script to copy is `https://comevuoitu.github.io/spese-casa-app/script-google.txt` and contains only the placeholder `SCRIVI-QUI-LA-TUA-CHIAVE`. The in-app guide reads `guida.txt` (Italian) and `guide.txt` (English).
 - The app calls the script with `POST` requests to the `/exec` address, with a JSON body sent as `text/plain` (so the browser skips the CORS preflight). The body contains `key` (the key) and `action`.
 - Script actions: `load` (read data), `save` (save the whole file, with version check), `sheet` (rebuild the summary sheet), `backups` (list backups), `restore` (restore). A `GET` request to the `/exec` address only returns "Il ponte Spese di casa è attivo." and serves as a check.
 - Script error responses: `{"error":"chiave"}` if the key does not match; `{"notFound":true}` if `dati.json` does not exist yet (the app then offers "Inizia da zero"); `{"conflict":true,...}` if another device saved in the meantime (the app merges the changes by itself).
 - Files on Google Drive: folder `Spese di casa` at the root of the Drive, containing `dati.json`, the sheet `Spese di casa (riepilogo)` and the subfolder `backup`.
-- On each device the app stores only the script address, the key and a copy of the data for offline use (the browser's local storage for that site). "Scollega questo dispositivo" (Disconnect this device) in Impostazioni erases all of this.
+- On each device the app stores only the script address, the key and a copy of the data for offline use, in the browser's local storage under keys starting with `spese.` and in a cache prefixed `spese-` (other apps live on the same domain with their own prefixes). "Scollega questo dispositivo" (Disconnect this device) in Impostazioni erases the app's data on the device.
 - Structure of `dati.json`: `movimenti` (instalments, bills, taxes, expenses: each with `casa`, `tipo`, `voce`, `scadenza`, `importo`, `pagato`, `dataPag`, `conto`), `gestioni` (condominium years with budget `voci` and final figures), `promemoria` (things to ask), `conti` (payment accounts), `config` (names, addresses and details of the properties, deduction types, whether the garage and vehicle sections are shown), `garage` (vehicles, vehicle entries, monthly mileage, driving licences).
 - Property codes in the data: `casa1` (home), `box1` (garage), `altre` (other properties).
 - Rules to follow when helping someone:
@@ -244,3 +229,13 @@ Useful facts for helping someone set up or troubleshoot. Not needed for normal u
   2. Do not edit `dati.json` by hand while the app is open on any device: changes may be lost. To correct data, use the app; to go back, use the backups.
   3. To update the script always use **Manage deployments** and **New version**, never a new deployment, and keep the key.
   4. The script must run as **Me** with access for **Anyone**; other combinations do not work with the app.
+
+## Licence
+
+Spese di casa is free software, published by comevuoitu under the **GNU GPL version 3** (file `LICENSE`, on the app's site). In plain words:
+
+- anyone can use, study, modify and share it, including for free;
+- anyone who distributes a modified version must do so under the same licence and with the source code open;
+- there is no warranty: you use it as it is.
+
+The licence covers the code of the app and the script, not your data: your data stays yours, on your Google Drive. Third-party libraries and fonts used by the app, with their licences, are listed in `TERZE-PARTI.txt`.

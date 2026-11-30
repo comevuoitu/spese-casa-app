@@ -264,3 +264,40 @@ button.vart { border: 0; padding: 0; cursor: pointer; font: inherit; color: inhe
 .unitbox b.big { display: block; font-size: 28px; font-weight: 800; margin: 2px 0 4px; letter-spacing: -0.5px; }
 .unitbox svg { width: 20px; height: 20px; flex: none; color: var(--muted); }
 @media (prefers-color-scheme: dark) { .unitbox { background: var(--surface); } }
+
+/* ------------------------------------------------ computer: from 1000 px the bottom bar becomes a sidebar */
+.tabs .brand, .tabs .newbtn { display: none; }
+@media (hover: hover) {
+  .item[role="button"], .item[data-edit], a.item, .ycard, .tile, .kpi[role="button"] { transition: background .12s, transform .12s, box-shadow .12s; }
+  .item[role="button"]:hover, .item[data-edit]:hover, a.item:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); cursor: pointer; }
+  a.ycard:hover, button.ycard:hover, a.tile:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(20, 40, 70, .12); cursor: pointer; }
+  .btn:hover { filter: brightness(1.04); }
+}
+@media (min-width: 1000px) {
+  body { padding-left: 232px; }
+  .tabs { top: 0; bottom: 0; right: auto; width: 232px; border-top: 0; border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 4px; padding: 18px 14px 18px; }
+  .tabs .brand { display: flex; align-items: center; gap: 10px; font-family: "Fredoka", var(--font, sans-serif); font-weight: 600; font-size: 20px; color: var(--ink); padding: 2px 8px 14px; }
+  .tabs .brand img { width: 34px; height: 34px; border-radius: 9px; }
+  .tabs .newbtn { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 14px; padding: 11px 14px; border: 0; border-radius: 12px;
+    background: var(--accent); color: #fff; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 35%, transparent); }
+  .tabs .newbtn svg { width: 18px; height: 18px; }
+  .tabs a { display: flex; align-items: center; justify-items: start; gap: 12px; font-size: 15px; padding: 10px 12px; border-radius: 10px; }
+  .tabs a svg { width: 22px; height: 22px; }
+  .tabs a:hover { background: var(--neutral-soft); color: var(--ink); }
+  .tabs a[aria-current="page"] { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+  .tabs .dot { position: static; margin-left: auto; }
+  .top { padding-left: 28px; padding-right: 28px; }
+  main { max-width: 1000px; padding: 10px 28px 48px; }
+  .toast { bottom: 28px; left: calc(50% + 116px); }
+  .sheet { left: calc(50% + 116px); right: auto; top: 50%; bottom: auto; width: min(640px, calc(100vw - 280px)); max-height: 86vh; border-radius: 20px;
+    transform: translate(-50%, -46%) scale(.98); opacity: 0; pointer-events: none; transition: transform .18s ease, opacity .18s ease;
+    padding: 18px 24px 22px; box-shadow: 0 24px 60px rgba(10, 20, 35, .28); }
+  .sheet.open { transform: translate(-50%, -50%); opacity: 1; pointer-events: auto; }
+  .sheet .grab { display: none; }
+  .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vcards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid3 { gap: 16px; }
+  .grid2 .tile .ill { aspect-ratio: 2.1; }
+  .grid3 .tile .ill { aspect-ratio: 1.9; }
+}

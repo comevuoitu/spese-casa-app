@@ -2,6 +2,21 @@ SPESE DI CASA - STORICO DELLE VERSIONI
 
 Accanto a ogni versione è indicato se va aggiornato anche lo script su Google (Code.gs).
 
+1.9 (30/11/2026)
+- Comoda anche dal computer: dai 1000 pixel di larghezza la barra in basso diventa una barra a sinistra con il nome dell'app e il pulsante "Nuova spesa"; il contenuto si allarga; i moduli si aprono al centro come finestre; righe e riquadri reagiscono al mouse. Sul telefono non cambia niente.
+- I grafici si disegnano alla larghezza reale dello schermo, così il testo resta leggibile, e si ridisegnano quando la finestra cambia molto.
+- Scorciatoie da tastiera: N nuova spesa, / cerca, 1-4 sezioni, Esc chiude. Con mouse e tastiera il modulo aperto prende il cursore e alla chiusura lo restituisce.
+- Android: tenendo premuta l'icona dell'app ci sono le scorciatoie Scadenze, Movimenti e Veicoli.
+- Guida: installazione passo per passo su iPhone e iPad, Android, Mac e Windows, e uso dal computer.
+- Script Google: non serve aggiornarlo (resta la versione 1.6).
+
+1.8 (30/11/2026)
+- Pronta per essere usata da altri: chiunque può usare l'app a questo indirizzo con i propri dati sul proprio Google Drive, e riceve da solo gli aggiornamenti dell'app.
+- Lo script da copiare si trova sul sito dell'app, nel file script-google.txt, senza nessuna chiave dentro.
+- Guida riscritta per chi usa l'app pubblicata (italiano e inglese): da dove partire, creare lo script, collegare l'app, aggiornare lo script, licenza. Tolte le istruzioni per pubblicare una propria copia.
+- Licenza GNU GPL versione 3 (file LICENSE); librerie e caratteri di altri con le loro licenze nel file TERZE-PARTI.txt.
+- Script Google: non serve aggiornarlo (resta la versione 1.6; cambiano solo i commenti iniziali con la licenza).
+
 1.7.1 (26/11/2026)
 - Convivenza con altre app sullo stesso dominio (per esempio un'altra app su comevuoitu.github.io): l'app ora cancella solo la propria copia salvata sul dispositivo, non quella delle altre app.
 - Script Google: non serve aggiornarlo (resta la versione 1.6).

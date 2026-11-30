@@ -1,6 +1,8 @@
 # Spese di casa: guida per iniziare
 
-Versione della guida: 1.7.1. Vale per l'app 1.7.1 e per lo script `Code.gs` 1.6. English version: `GUIDE.md` (in the app: Impostazioni, "Guida", then "English").
+**Indirizzo dell'app:** https://comevuoitu.github.io/spese-casa-app/
+
+Versione della guida: 1.9. Vale per l'app 1.9 e per lo script 1.6. English version: in the app, Impostazioni, "Guida", then "English" (file `guide.txt`).
 
 Questa guida è scritta per essere seguita da una persona oppure da un assistente AI che aiuta una persona. Ogni passaggio dice cosa fare, cosa si deve vedere alla fine e cosa fare se non succede. I nomi dei pulsanti sono scritti come compaiono sullo schermo, in italiano e, tra parentesi, in inglese, perché Google può mostrare l'una o l'altra lingua.
 
@@ -16,20 +18,18 @@ Spese di casa è un'app per tenere le spese di casa: condominio, bollette di luc
 
 Chi gestisce l'app non vede i tuoi dati. I tuoi dati stanno solo sul tuo Drive.
 
-## Cosa contiene il kit
+## Da dove partire
 
-- `GUIDA.md`: questa guida (la stessa che si legge nell'app, in Impostazioni, "Guida").
-- `GUIDE.md`: la stessa guida in inglese.
-- `Code.gs`: lo script da copiare nel tuo account Google.
-- `Versioni.txt`: lo storico delle versioni.
-- `dati-vuoti.json`: un file di dati vuoto. Serve solo in casi particolari (vedi "Problemi comuni"); di solito non va usato.
-- `app/`: tutti i file dell'app, da pubblicare su GitHub Pages (vedi "Pubblicare l'app su GitHub Pages"). Servono a chi pubblica l'app. Chi usa un'app già pubblicata da qualcun altro non deve toccarli.
+- **Qualcuno della tua famiglia usa già l'app e ti ha dato l'indirizzo dello script e la chiave:** non devi creare niente. Vai direttamente al passo 3, inserisci quello che ti ha dato e tocca **Collega**. Vedrai i suoi stessi dati. Poi installa l'app (passo 4).
+- **Vuoi usare l'app con i tuoi dati:** segui tutti i passi, dal passo 1. Ci vogliono circa 15 minuti, una volta sola.
+
+L'app la pubblica e la aggiorna chi la mantiene: tu non devi installare o pubblicare niente su un sito. Gli aggiornamenti dell'app arrivano da soli; lo script, invece, lo aggiorni tu quando serve (vedi "Aggiornare lo script").
 
 ## Cosa ti serve
 
 - Un account Google (Gmail va benissimo).
 - Un computer con un browser, per i passi 1 e 2. Il telefono basta dal passo 3 in poi.
-- L'indirizzo dell'app: `https://comevuoitu.github.io/spese-casa-app/`. Se chi ti ha dato il kit ti ha indicato un altro indirizzo, usa quello. Se vuoi pubblicare l'app per conto tuo, segui prima "Pubblicare l'app su GitHub Pages".
+- L'indirizzo dell'app: `https://comevuoitu.github.io/spese-casa-app/`.
 - Circa 15 minuti.
 
 ## Passo 1: crea lo script nel tuo account Google
@@ -38,7 +38,7 @@ Chi gestisce l'app non vede i tuoi dati. I tuoi dati stanno solo sul tuo Drive.
 2. Tocca **Nuovo progetto** (New project).
 3. In alto a sinistra tocca **Progetto senza titolo** (Untitled project) e chiamalo `Spese di casa`.
 4. Nel file aperto (`Codice.gs` o `Code.gs`) seleziona tutto il testo e cancellalo.
-5. Apri il file `Code.gs` del kit con un editor di testo, copia **tutto** il contenuto e incollalo al posto di quello cancellato.
+5. In un'altra scheda del browser apri `https://comevuoitu.github.io/spese-casa-app/script-google.txt`: è lo script, senza nessuna chiave. Seleziona tutto il testo (Cmd+A su Mac, Ctrl+A su Windows), copialo e incollalo al posto di quello cancellato.
 6. Trova la riga `const CHIAVE = 'SCRIVI-QUI-LA-TUA-CHIAVE';` e sostituisci `SCRIVI-QUI-LA-TUA-CHIAVE` con una chiave segreta inventata da te.
    - Regole per la chiave: almeno 8 caratteri, meglio 20 o più; solo lettere, numeri e trattini; niente spazi, niente apostrofi.
    - Esempio di forma corretta (non usare questo): `const CHIAVE = 'gatto-verde-trentasette-finestre';`
@@ -74,7 +74,7 @@ Chi gestisce l'app non vede i tuoi dati. I tuoi dati stanno solo sul tuo Drive.
 
 ## Passo 3: collega l'app e inizia
 
-1. Sul telefono o sul computer apri l'indirizzo dell'app: `https://comevuoitu.github.io/spese-casa-app/` (o quello che ti hanno indicato).
+1. Sul telefono o sul computer apri l'indirizzo dell'app: `https://comevuoitu.github.io/spese-casa-app/`.
 2. Compare la schermata **Collega Google Drive**.
    - In **Indirizzo dello script** incolla l'URL che finisce con `/exec`.
    - In **Chiave segreta** scrivi la chiave del passo 1, identica (maiuscole e minuscole contano).
@@ -93,12 +93,56 @@ Chi gestisce l'app non vede i tuoi dati. I tuoi dati stanno solo sul tuo Drive.
 
 ## Passo 4: installa l'app
 
-L'app funziona anche nel browser, ma installata si apre come un'app normale, a schermo intero e anche senza rete.
+L'app funziona anche nel browser, ma installata si apre come un'app normale, a schermo intero, anche senza rete, e si aggiorna da sola. Scegli il tuo sistema.
 
-- **iPhone e iPad:** apri l'indirizzo dell'app con **Safari**, tocca **Condividi** (il quadrato con la freccia), poi **Aggiungi alla schermata Home** (Add to Home Screen).
-- **Android:** apri l'indirizzo con **Chrome**. Vai nell'app in **Impostazioni** e tocca **Installa l'app su questo dispositivo**. Se il pulsante non c'è, usa il menu ⋮ di Chrome, poi **Aggiungi a schermata Home** (Add to Home screen) e **Installa** (Install).
-- **Mac:** con **Safari** apri l'indirizzo, poi menu **File**, **Aggiungi al Dock** (Add to Dock).
-- **Windows o Chrome sul computer:** apri l'indirizzo con Chrome o Edge e tocca l'icona di installazione nella barra dell'indirizzo.
+### iPhone e iPad (iOS, iPadOS)
+
+1. Apri `https://comevuoitu.github.io/spese-casa-app/` con **Safari** (non con un altro browser e non da un link dentro un'altra app).
+2. Tocca **Condividi** (Share), il quadrato con la freccia verso l'alto. Su iPad è in alto a destra.
+3. Scorri e tocca **Aggiungi alla schermata Home** (Add to Home Screen), poi **Aggiungi** (Add).
+
+**Risultato atteso:** sulla schermata Home c'è l'icona blu con la casa, "Spese casa". Aprila da lì.
+
+### Android
+
+1. Apri `https://comevuoitu.github.io/spese-casa-app/` con **Chrome**, scrivendo l'indirizzo nella barra (non da un link dentro un'altra app, non in incognito).
+2. Collega l'app (passo 3), poi vai in **Impostazioni** (Settings) e tocca **Installa l'app su questo dispositivo** (Install the app on this device), poi **Installa** (Install).
+3. Se quel pulsante non c'è: menu ⋮ di Chrome in alto a destra, **Aggiungi a schermata Home** (Add to Home screen), poi **Installa** (Install).
+
+**Risultato atteso:** l'app compare tra le app del telefono. Tenendo premuta l'icona ci sono le scorciatoie **Scadenze**, **Movimenti** e **Veicoli**.
+
+### Mac (macOS)
+
+1. Apri `https://comevuoitu.github.io/spese-casa-app/` con **Safari** (macOS Sonoma o successivo).
+2. Menu **File**, poi **Aggiungi al Dock** (Add to Dock), poi **Aggiungi** (Add).
+3. In alternativa, con **Chrome**: icona di installazione a destra nella barra dell'indirizzo (uno schermo con una freccia), oppure menu ⋮, **Trasmetti, salva e condividi** (Cast, save and share), **Installa pagina come app** (Install page as app).
+
+**Risultato atteso:** l'app è nel Dock e nella cartella Applicazioni, e si apre in una finestra sua.
+
+### Windows (PC)
+
+1. Apri `https://comevuoitu.github.io/spese-casa-app/` con **Edge** o **Chrome**.
+2. **Edge:** menu **…** in alto a destra, **App** (Apps), **Installa questo sito come app** (Install this site as an app). **Chrome:** icona di installazione nella barra dell'indirizzo, oppure menu ⋮, **Trasmetti, salva e condividi** (Cast, save and share), **Installa pagina come app** (Install page as app).
+3. Conferma con **Installa** (Install).
+
+**Risultato atteso:** l'app è nel menu Start e si può fissare sulla barra delle applicazioni.
+
+Su ogni dispositivo nuovo, alla prima apertura, inserisci indirizzo dello script e chiave (passo 3, oppure solo **Collega** se i dati ci sono già).
+
+## Usare l'app dal computer
+
+Sullo schermo largo (dai 1000 pixel in su) l'app cambia aspetto da sola: le sezioni passano in una barra a sinistra, c'è il pulsante **Nuova spesa** (New expense) sempre visibile, il contenuto si allarga, i moduli si aprono al centro come finestre e i grafici usano tutta la larghezza. Sul telefono resta com'è.
+
+Scorciatoie da tastiera (quando non stai scrivendo in un campo):
+
+| Tasto | Cosa fa |
+|---|---|
+| N | nuova spesa (dentro una bolletta o un veicolo: nuova voce di quella pagina) |
+| / | cerca nei movimenti |
+| 1, 2, 3, 4 | Home, Scadenze, Movimenti, Impostazioni |
+| Esc | chiude la finestra aperta |
+
+Quando si apre un modulo, il cursore va già nel primo campo; quando lo chiudi torna dove eri.
 
 ## Primi passi nell'app
 
@@ -124,7 +168,7 @@ Mandale la chiave in un messaggio separato. Con la chiave si possono leggere e m
 
 Per togliere l'accesso a qualcuno: cambia la chiave nello script e pubblica una nuova versione (vedi sotto), poi inserisci la nuova chiave sui tuoi dispositivi (**Impostazioni**, **Cambia collegamento**).
 
-Per far usare l'app a qualcuno **con i suoi dati**, mandagli questo kit: segue la guida dal passo 1 con il suo account Google.
+Per far usare l'app a qualcuno **con i suoi dati**, mandagli l'indirizzo dell'app (https://comevuoitu.github.io/spese-casa-app/) e digli di leggere la guida dentro l'app (schermata di collegamento, "Prima volta? Leggi la guida"): segue i passi dal passo 1 con il suo account Google.
 
 ## Backup e sicurezza
 
@@ -135,74 +179,18 @@ Per far usare l'app a qualcuno **con i suoi dati**, mandagli questo kit: segue l
 
 ## Aggiornare lo script a una nuova versione
 
-Quando arriva un nuovo `Code.gs`:
+Serve solo quando lo storico delle versioni (in **Impostazioni**, **Novità e versioni**) dice "Script Google: da aggiornare". Se dice "non serve aggiornarlo", non fare niente.
 
 1. Apri `https://script.google.com`, poi il progetto **Spese di casa**.
 2. Prima di tutto copia la tua chiave dalla riga `const CHIAVE = '...';` e tienila da parte.
-3. Cancella tutto il testo di `Code.gs` e incolla quello nuovo.
+3. Apri `https://comevuoitu.github.io/spese-casa-app/script-google.txt`, copia tutto il testo, poi in Apps Script cancella tutto il testo di `Code.gs` e incolla quello nuovo.
 4. Rimetti la tua chiave nella riga `const CHIAVE`. Salva.
 5. Tocca **Esegui il deployment** (Deploy), poi **Gestisci deployment** (Manage deployments), poi la **matita** (Edit).
 6. In **Versione** (Version) scegli **Nuova versione** (New version) e tocca **Esegui il deployment** (Deploy).
 
 **Importante:** non creare un "Nuovo deployment" per aggiornare. Con "Gestisci deployment" l'indirizzo `/exec` resta lo stesso e non devi ricollegare i dispositivi. Con un nuovo deployment l'indirizzo cambia.
 
-La versione dello script è scritta nella prima riga di commento di `Code.gs`. Lo storico in `Versioni.txt` dice per ogni versione se lo script va aggiornato.
-
-## Pubblicare l'app su GitHub Pages
-
-Serve a chi pubblica l'app (una volta sola, poi a ogni nuova versione). Chi usa l'app pubblicata da qualcun altro può saltare questa parte. GitHub Pages è gratuito e non ha crediti da consumare.
-
-Cose da sapere prima:
-
-- Con l'account gratuito il repository deve essere **pubblico**: chiunque può leggere il codice dell'app. Va bene, perché l'app non contiene dati personali. **Non caricare mai** `dati.json`, `dati-vuoti.json`, `Code.gs` o file con la chiave.
-- L'indirizzo dell'app sarà `https://NOMEUTENTE.github.io/spese-casa-app/`, dove `NOMEUTENTE` è il nome del tuo account GitHub e `spese-casa-app` il nome del repository.
-- Conviene usare **Chrome** sul computer per caricare i file: permette di trascinare anche le cartelle.
-
-### Prima pubblicazione
-
-1. Vai su `https://github.com` e crea un account gratuito, se non ce l'hai (**Sign up**). Scegli bene il nome utente: entra nell'indirizzo dell'app.
-2. In alto a destra tocca **+**, poi **New repository**.
-3. Compila:
-   - **Repository name**: `spese-casa-app`
-   - Visibilità: **Public**
-   - Lascia tutto il resto com'è (niente README, niente .gitignore, niente licenza).
-   - Tocca **Create repository**.
-4. Nella pagina del repository vuoto tocca il link **uploading an existing file** (oppure **Add file**, poi **Upload files**).
-5. Apri sul computer la cartella `app` del kit, seleziona **tutto il suo contenuto** (file e cartelle: `index.html`, `app.js`, `art.js`, `styles.css`, `sw.js`, `manifest.webmanifest`, `guida.txt`, `guide.txt`, `Versioni.txt`, `README.md`, e le cartelle `icons` e `lib`) e trascinalo nella pagina. Non trascinare la cartella `app` intera, e nemmeno tutto il kit: `index.html` deve finire alla radice del repository.
-6. Aspetta che finisca il caricamento, poi in fondo tocca **Commit changes**.
-7. Controllo: nella pagina principale del repository devi vedere `index.html` e le cartelle `icons` e `lib` subito, senza una cartella `app` intorno. Se vedi una cartella `app`, hai trascinato la cartella intera: carica di nuovo il suo contenuto come al punto 5, poi elimina la cartella `app` (aprila, menu **⋯** in alto a destra, **Delete directory**).
-8. Tocca **Settings** (in alto, nel repository), poi a sinistra **Pages**.
-9. In **Build and deployment**, alla voce **Source** scegli **Deploy from a branch**. Alla voce **Branch** scegli `main` e la cartella `/ (root)`, poi tocca **Save**.
-10. Aspetta da uno a tre minuti e ricarica la pagina **Pages**: in alto compare **Your site is live at** con l'indirizzo dell'app.
-
-**Risultato atteso:** aprendo l'indirizzo (anche in una finestra in incognito) compare la schermata **Collega Google Drive**. Se compare "404", aspetta ancora qualche minuto; se resta, controlla il punto 7.
-
-### Pubblicare una nuova versione
-
-1. Apri il repository `spese-casa-app` su github.com.
-2. Tocca **Add file**, poi **Upload files**.
-3. Trascina tutto il contenuto della cartella `app` della nuova versione. I file con lo stesso nome vengono sostituiti.
-4. Tocca **Commit changes**.
-5. Dopo qualche minuto il sito è aggiornato. GitHub tiene in memoria i file fino a circa 10 minuti, quindi i dispositivi possono vedere la versione nuova un po' dopo. Chiudi e riapri l'app, anche due volte; la versione è scritta in **Impostazioni**.
-
-Lo storico di tutte le versioni caricate resta in GitHub, nella scheda **Commits** del repository. Conserva comunque anche gli zip del kit.
-
-### Altri servizi
-
-Va bene qualsiasi servizio di siti statici, con queste regole: si pubblica il **contenuto** della cartella `app/` con `index.html` alla radice; il sito deve essere in **HTTPS** e **pubblico**, senza password né login (un sito privato impedisce anche l'installazione su Android). Esempi: **Cloudflare Pages** (Workers & Pages, progetto Pages, **Upload assets**) o **Netlify** (**Deploy manually**). Netlify sul piano gratuito ha crediti mensili: quando finiscono, il sito resta sospeso fino al mese dopo.
-
-## Spostare l'app su un nuovo indirizzo
-
-Succede se passi da un servizio a un altro (per esempio da Netlify a GitHub Pages) o cambi nome. I dati e lo script **non cambiano**: cambia solo l'indirizzo dell'app, e per i dispositivi è un'app nuova.
-
-1. Pubblica l'app al nuovo indirizzo e controlla che si apra (vedi sopra).
-2. Su ogni dispositivo, **prima** di cambiare: apri la vecchia app e controlla che in alto ci sia **Salvato**, così non resta nessuna modifica non inviata.
-3. Sullo stesso dispositivo apri il nuovo indirizzo, inserisci l'**indirizzo dello script** e la **chiave** di sempre e tocca **Collega**. I dati compaiono da soli. Non serve, e non compare, "Inizia da zero".
-4. Installa l'app dal nuovo indirizzo (vedi "Passo 4") ed elimina l'icona vecchia dalla schermata Home o dal Dock.
-5. Fai lo stesso per ogni persona che usa gli stessi dati.
-6. Quando tutti sono passati al nuovo indirizzo, puoi eliminare il vecchio sito.
-
-L'indirizzo dello script lo ritrovi in `https://script.google.com`, progetto **Spese di casa**, **Esegui il deployment** (Deploy), **Gestisci deployment** (Manage deployments): è l'URL sotto **Applicazione web** (Web app). La chiave è nella riga `const CHIAVE` dello script.
+La versione dello script è scritta nelle prime righe di commento. Lo storico delle versioni dice per ogni versione se lo script va aggiornato.
 
 ## Problemi comuni
 
@@ -215,24 +203,21 @@ L'indirizzo dello script lo ritrovi in `https://script.google.com`, progetto **S
 | "Google Drive non raggiungibile" | Manca la rete. L'app continua a funzionare e salva appena torna la rete. |
 | La schermata "Collegato! Ora i dati" compare su un Drive che dovrebbe avere già i dati | Lo script appartiene a un altro account Google, oppure `dati.json` è stato spostato o rinominato. Controlla che in **Spese di casa** su Drive ci sia `dati.json`. Se hai un backup, usa **Carica un dati.json**. |
 | Il foglio Google non mostra un dato nuovo | In **Impostazioni** tocca **Aggiorna il foglio Google**. |
-| Android dice "Questa app non può essere installata" | Il sito dell'app è privato o richiede un login. Va reso pubblico (vedi "Pubblicare l'app su GitHub Pages", "Altri servizi"). Poi in Chrome cancella i dati del sito e riprova. |
-| Il nuovo indirizzo GitHub mostra "404" | Aspetta qualche minuto dopo il punto 9. Se resta, in **Settings**, **Pages** controlla che la sorgente sia `main` e `/ (root)`, e che `index.html` sia alla radice del repository. |
-| Su Netlify, in basso a destra c'è un'etichetta "Netlify" e la barra dell'app è un po' più in alto | È il badge del piano gratuito di Netlify; l'app lascia spazio apposta. Chi vuole può toccare il badge e scegliere **Hide this badge**. Su GitHub Pages il badge non c'è. |
+| Android dice "Questa app non può essere installata" | Apri l'indirizzo dell'app scrivendolo nella barra di Chrome, non da un link dentro un'altra app e non in incognito. In Chrome cancella i dati del sito (menu ⋮, Impostazioni, Impostazioni sito, Tutti i siti) e riprova. |
+| L'indirizzo dell'app non si apre o mostra "404" | Il problema è di chi pubblica l'app: avvisalo. I tuoi dati non corrono rischi, stanno sul tuo Drive. Se l'avevi già installata, di solito continua ad aprirsi con la copia salvata sul dispositivo. |
 | Dopo un aggiornamento vedi ancora la versione vecchia | Chiudi del tutto l'app e riaprila, anche due volte. La versione è scritta in **Impostazioni**. |
-
-`dati-vuoti.json` serve solo se "Inizia da zero" non funziona: in quel caso, nella schermata "Collegato! Ora i dati", tocca **Carica un dati.json** e scegli quel file.
 
 ## Riferimento tecnico (per assistenti AI e per chi è curioso)
 
 Fatti utili per aiutare qualcuno a configurare o a risolvere un problema. Non servono per l'uso normale.
 
-- L'app è una PWA statica (HTML, CSS, JavaScript) senza server proprio. Non ha dati personali nel codice. Tutti i percorsi sono relativi, quindi funziona anche in una sottocartella come `NOMEUTENTE.github.io/spese-casa-app/`.
-- La guida dentro l'app legge `guida.txt` (stesso testo di `GUIDA.md`) oppure, in inglese, `guide.txt` (stesso testo di `GUIDE.md`). Il nome `.txt` evita che GitHub Pages trasformi il file Markdown in una pagina HTML.
+- L'app è una PWA statica (HTML, CSS, JavaScript) pubblicata su GitHub Pages all'indirizzo `https://comevuoitu.github.io/spese-casa-app/`, senza server proprio e senza dati personali nel codice. Tutti gli utenti usano la stessa app; ognuno ha il proprio script e i propri dati.
+- Lo script da copiare è `https://comevuoitu.github.io/spese-casa-app/script-google.txt` e contiene solo il segnaposto `SCRIVI-QUI-LA-TUA-CHIAVE`. La guida dentro l'app legge `guida.txt` (italiano) e `guide.txt` (inglese).
 - L'app chiama lo script con richieste `POST` all'indirizzo `/exec`, con corpo JSON inviato come `text/plain` (così il browser non fa la richiesta preliminare CORS). Il corpo contiene `key` (la chiave) e `action`.
 - Azioni dello script: `load` (legge i dati), `save` (salva tutto il file, con controllo di versione), `sheet` (ricrea il foglio di riepilogo), `backups` (elenco dei backup), `restore` (ripristino). Una richiesta `GET` all'indirizzo `/exec` risponde solo con il messaggio "Il ponte Spese di casa è attivo." e serve come controllo.
 - Risposte di errore dello script: `{"error":"chiave"}` se la chiave non corrisponde; `{"notFound":true}` se `dati.json` non esiste ancora (l'app allora propone "Inizia da zero"); `{"conflict":true,...}` se un altro dispositivo ha salvato nel frattempo (l'app unisce le modifiche da sola).
 - File su Google Drive: cartella `Spese di casa` nella radice del Drive, con `dati.json`, il foglio `Spese di casa (riepilogo)` e la sottocartella `backup`.
-- Sul dispositivo l'app tiene solo l'indirizzo dello script, la chiave e una copia dei dati per funzionare offline (memoria locale del browser, per quel sito). "Scollega questo dispositivo" in Impostazioni cancella tutto questo.
+- Sul dispositivo l'app tiene solo l'indirizzo dello script, la chiave e una copia dei dati per funzionare offline, nella memoria locale del browser con chiavi che iniziano con `spese.` e una cache con prefisso `spese-` (sullo stesso dominio ci sono altre app, che usano i loro prefissi). "Scollega questo dispositivo" in Impostazioni cancella i dati dell'app sul dispositivo.
 - Struttura di `dati.json`: `movimenti` (rate, bollette, tasse, spese: ognuno con `casa`, `tipo`, `voce`, `scadenza`, `importo`, `pagato`, `dataPag`, `conto`), `gestioni` (anni del condominio con `voci` del preventivo e consuntivo), `promemoria` (cose da chiedere), `conti`, `config` (nomi, indirizzi e dettagli degli immobili, tipi di detrazione, sezioni box e veicoli attive), `garage` (veicoli, voci dei veicoli, km mensili, patenti).
 - Codici degli immobili nei dati: `casa1` (casa), `box1` (box), `altre` (altre case).
 - Regole da rispettare quando si aiuta qualcuno:
@@ -240,3 +225,13 @@ Fatti utili per aiutare qualcuno a configurare o a risolvere un problema. Non se
   2. Non modificare `dati.json` a mano mentre l'app è aperta su un dispositivo: si rischia di perdere modifiche. Per correggere dati, usare l'app; per tornare indietro, usare i backup.
   3. Per aggiornare lo script usare sempre **Gestisci deployment** e **Nuova versione**, mai un nuovo deployment, e conservare la chiave.
   4. Lo script va eseguito come **Me** e con accesso **Chiunque**; altre combinazioni non funzionano con l'app.
+
+## Licenza
+
+Spese di casa è software libero, pubblicato da comevuoitu con la licenza **GNU GPL versione 3** (file `LICENSE`, sul sito dell'app). In parole semplici:
+
+- chiunque può usarla, studiarla, modificarla e condividerla, anche gratis;
+- chi distribuisce una versione modificata deve farlo con la stessa licenza e con il codice aperto;
+- non c'è nessuna garanzia: la usi così com'è.
+
+La licenza riguarda il codice dell'app e dello script, non i tuoi dati: i dati restano tuoi, sul tuo Google Drive. Le librerie e i caratteri di altri usati dall'app, con le loro licenze, sono elencati in `TERZE-PARTI.txt`.
