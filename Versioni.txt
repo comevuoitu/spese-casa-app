@@ -2,6 +2,10 @@ SPESE DI CASA - STORICO DELLE VERSIONI
 
 Accanto a ogni versione è indicato se va aggiornato anche lo script su Google (Code.gs).
 
+1.9.1 (30/11/2026)
+- Numero sull'icona dell'app: quante scadenze sono già scadute o scadono entro 7 giorni (spese da pagare e scadenze dei veicoli). Si aggiorna quando apri l'app. Funziona sul computer (Chrome ed Edge, app installata) e su iPhone, iPad e Mac con Safari dopo aver toccato "Mostra il numero sull'icona" in Impostazioni. Chrome su Android non lo supporta.
+- Script Google: non serve aggiornarlo (resta la versione 1.6).
+
 1.9 (30/11/2026)
 - Comoda anche dal computer: dai 1000 pixel di larghezza la barra in basso diventa una barra a sinistra con il nome dell'app e il pulsante "Nuova spesa"; il contenuto si allarga; i moduli si aprono al centro come finestre; righe e riquadri reagiscono al mouse. Sul telefono non cambia niente.
 - I grafici si disegnano alla larghezza reale dello schermo, così il testo resta leggibile, e si ridisegnano quando la finestra cambia molto.

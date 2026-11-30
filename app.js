@@ -10,7 +10,7 @@
 /* Spese di casa: PWA. Data live in Google Drive (dati.json) through a personal Apps Script; a Google Sheet copy is rebuilt after each change. */
 
 // ---------------------------------------------------------------- config & state
-const VERSION = "1.9";
+const VERSION = "1.9.1";
 const LS = { cfg: "spese.cfg", cache: "spese.cache" };
 const TEST = window.SPESE_TEST || null;
 
@@ -347,6 +347,7 @@ function render() {
   app.innerHTML = out.html;
   document.querySelectorAll(".tabs a").forEach(a => { if (a.dataset.tab === (out.tab || r.name)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   const late = openItems(m => stato(m).late).length + openVehDl().filter(d => dlState(d).late).length; const dot = $("#latedot"); dot.textContent = late; dot.hidden = !late;
+  setBadge();
   setSync(S.sync);
 }
 
@@ -594,6 +595,7 @@ ROUTES.movimenti = () => {
 ROUTES.impostazioni = () => ({ title: "Impostazioni", tab: "impostazioni", html: `
   <div class="hero" style="grid-template-columns:64px 1fr"><div style="width:64px;height:64px">${ART.logo}</div><div><h2>Spese di casa</h2><div class="small">versione ${VERSION}</div><button class="btn" data-act="versioni" style="margin-top:8px;min-height:36px;padding:6px 12px">Novità e versioni</button> <button class="btn" data-act="guida" style="margin-top:8px;min-height:36px;padding:6px 12px">Guida</button></div></div>
   ${installBox()}
+  ${badgeBox()}
   <div class="sec-h"><h2>Immobili e detrazioni</h2><span class="small">salvati solo su Drive</span></div>
   <button class="ycard" data-act="config" style="width:100%"><div><h3>${esc(caseLong("casa1"))}${hasBox() ? " · " + esc(caseLong("box1")) : ""}</h3>
     <div class="k">${(CFG().detrazioni || []).length} tipi di detrazione · tocca per cambiare nomi, indirizzi e dettagli</div></div></button>
@@ -1278,6 +1280,28 @@ function configForm() {
     closeSheet(); commit({ op: "config", config: Object.assign({}, c, { immobili: imm, detrazioni: det, detrazioniTitolo: val("c-dtit") || "Detrazioni", box: $("#c-hasbox").checked, veicoli: $("#c-hasveh").checked }) }, "Salvato su Drive");
   };
 }
+// Number on the installed app's icon: overdue deadlines plus those due within BADGE_DAYS.
+// Updated only while the app is open. Works where the browser supports the Badging API
+// (Chrome and Edge on Windows and Mac; Safari on iPhone, iPad and Mac after notification permission);
+// Chrome on Android does not support it.
+const BADGE_DAYS = 7;
+const appleWeb = () => /iPhone|iPad|Macintosh/.test(navigator.userAgent) && !/Chrome|CriOS|Edg|Android|Firefox/.test(navigator.userAgent);
+function badgeCount() {
+  const mv = openItems(m => m.scadenza && m.importo != null && daysTo(m.scadenza) <= BADGE_DAYS).length;
+  const vd = openVehDl().filter(d => daysTo(d.date) <= BADGE_DAYS).length;
+  return mv + vd;
+}
+function setBadge() {
+  if (!("setAppBadge" in navigator)) return;
+  const n = badgeCount();
+  if (n === S.badgeN) return;
+  S.badgeN = n;
+  (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+}
+function badgeBox() {
+  if (!("setAppBadge" in navigator) || !appleWeb() || !("Notification" in window) || Notification.permission !== "default") return "";
+  return `<div class="sec-h"><h2>Numero sull'icona</h2></div><div class="small">Su iPhone, iPad e Mac il numero delle scadenze vicine compare sull'icona dell'app solo se lo permetti.</div><button class="btn block" data-act="badgeperm" style="margin-top:8px">Mostra il numero sull'icona</button>`;
+}
 function installBox() {
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   if (standalone) return "";
@@ -1340,6 +1364,7 @@ document.addEventListener("click", async e => {
     if (a === "guida") return showGuide();
     if (a === "zero") return startFromZero();
     if (a === "config") return configForm();
+    if (a === "badgeperm") { Notification.requestPermission().then(r => { S.badgeN = null; setBadge(); toast(r === "granted" ? "Fatto: il numero comparirà sull'icona" : "Permesso non dato"); render(); }); return; }
     if (a === "install" && S.installEvt) { const ev = S.installEvt; S.installEvt = null; ev.prompt(); ev.userChoice.then(c => { if (c.outcome !== "accepted") toast("Installazione annullata"); render(); }); return; }
     if (a === "gimport") return $("#gimport").click();
     if (a === "restorefile") return $("#restorefile").click();

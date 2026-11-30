@@ -2,7 +2,7 @@
 
 **App address:** https://comevuoitu.github.io/spese-casa-app/
 
-Guide version: 1.9. It applies to app version 1.9 and to script version 1.6. Versione italiana: nell'app, Impostazioni, "Guida" (file `guida.txt`).
+Guide version: 1.9.1. It applies to app version 1.9.1 and to script version 1.6. Versione italiana: nell'app, Impostazioni, "Guida" (file `guida.txt`).
 
 This guide is written to be followed by a person or by an AI assistant helping a person. Each step says what to do, what you should see at the end, and what to do if that does not happen.
 
@@ -145,6 +145,8 @@ Keyboard shortcuts (when you are not typing in a field):
 | Esc | closes the open window |
 
 When a form opens, the cursor is already in the first field; when you close it, it goes back where you were.
+
+**Number on the icon:** if the app is installed, its icon shows how many deadlines are overdue or due within 7 days. It updates when you open the app. It works with Chrome and Edge on Windows and Mac; on iPhone, iPad and Mac with Safari first tap **Mostra il numero sull'icona** (Show the number on the icon) in Impostazioni and allow notifications. Chrome on Android does not support it.
 
 ## First steps in the app
 
