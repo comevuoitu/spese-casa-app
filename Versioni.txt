@@ -2,6 +2,10 @@ SPESE DI CASA - STORICO DELLE VERSIONI
 
 Accanto a ogni versione è indicato se va aggiornato anche lo script su Google (Code.gs).
 
+1.10.2 (01/12/2026)
+- Il pulsante "Segnala un problema" ha la scritta rossa, dello stesso colore di "Scollega questo dispositivo", su un pulsante normale.
+- Script Google: non serve aggiornarlo (resta la versione 1.7).
+
 1.10.1 (01/12/2026)
 - Il pulsante "Segnala un problema" ha la scritta arancione, così si vede meglio.
 - Script Google: non serve aggiornarlo (resta la versione 1.7).

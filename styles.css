@@ -305,6 +305,5 @@ button.vart { border: 0; padding: 0; cursor: pointer; font: inherit; color: inhe
 /* Google Form for problem reports */
 .formframe { width: 100%; height: clamp(320px, calc(100dvh - 340px), 640px); border: 1px solid var(--line); border-radius: 12px; background: #fff; margin: 10px 0; }
 
-/* "Segnala un problema": orange text so it stands out */
-.btn.report { color: #c2410c; border-color: #c2410c; }
-@media (prefers-color-scheme: dark) { .btn.report { color: #fb923c; border-color: #fb923c; } }
+/* "Segnala un problema": same red text as "Scollega questo dispositivo", on a normal button */
+.btn.report { color: var(--crit); }
