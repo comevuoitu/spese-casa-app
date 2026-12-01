@@ -1,5 +1,5 @@
 /**
- * Spese di casa: ponte tra l'app e il tuo Google Drive. Versione dello script: 1.6.
+ * Spese di casa: ponte tra l'app e il tuo Google Drive. Versione dello script: 1.7.
  * Copyright (C) 2026 comevuoitu. Software libero: puoi redistribuirlo e/o modificarlo secondo i termini
  * della GNU General Public License, versione 3 o (a tua scelta) successiva. Nessuna garanzia.
  * Testo della licenza: https://www.gnu.org/licenses/gpl-3.0.html
@@ -10,6 +10,15 @@
  *    La stessa chiave la inserirai nell'app.
  */
 const CHIAVE = 'SCRIVI-QUI-LA-TUA-CHIAVE';
+
+/**
+ * 2. Facoltativo: avvisi delle scadenze nel tuo Google Calendar.
+ *    Crea in Google Calendar un calendario apposito (es. "Scadenze di casa") e scrivi qui il suo nome esatto.
+ *    Poi esegui una volta la funzione attivaCalendario. Lascia vuoto ('') se non ti serve.
+ *    Lo script scrive solo in quel calendario: ogni scadenza diventa un evento di un giorno con promemoria
+ *    7 giorni prima e il giorno prima alle 9, più un evento "Tra 30 giorni" alle 9 di 30 giorni prima.
+ */
+const CALENDARIO = '';
 
 const CARTELLA = 'Spese di casa';
 const FILE_DATI = 'dati.json';
@@ -277,4 +286,67 @@ function buildSheet_() {
 function prova() {
   const f = dataFile_();
   Logger.log(f ? 'Trovato dati.json, creo il foglio: ' + buildSheet_() : 'Tutto pronto. Cartella "' + CARTELLA + '" creata su Google Drive. Ora apri l\'app, collegala e scegli "Inizia da zero".');
+}
+
+// ------------------------------------------------------------------ avvisi nel calendario (dalla 1.7)
+// L'app salva in dati.json l'elenco "avvisi" (scadenze aperte con data). Ogni notte lo script
+// allinea il calendario CALENDARIO: crea, cambia o toglie solo eventi futuri creati da lui (con il tag "spese").
+const ORA_AVVISI = 9;          // ora dei promemoria
+const PROMEMORIA_GIORNI = [7, 1];
+const PREAVVISO_GIORNI = 30;   // evento separato: Google non accetta promemoria oltre 4 settimane
+
+/** Esegui questa funzione una volta dall'editor: dà i permessi, attiva l'aggiornamento notturno e allinea il calendario. */
+function attivaCalendario() {
+  if (!CALENDARIO) { Logger.log('Scrivi prima il nome del calendario nella riga const CALENDARIO, salva e riesegui.'); return; }
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'aggiornaCalendario') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('aggiornaCalendario').timeBased().everyDays(1).atHour(3).inTimezone('Europe/Rome').create();
+  Logger.log('Aggiornamento notturno attivo (verso le 3). ' + aggiornaCalendario());
+}
+
+function aggiornaCalendario() {
+  if (!CALENDARIO) return 'Calendario non impostato.';
+  const cals = CalendarApp.getCalendarsByName(CALENDARIO);
+  if (!cals.length) throw new Error('Non trovo il calendario "' + CALENDARIO + '": controlla il nome in Google Calendar.');
+  const cal = cals[0], tz = cal.getTimeZone(), stz = Session.getScriptTimeZone();
+  const f = dataFile_();
+  if (!f) return 'dati.json non trovato.';
+  const avvisi = readData_(f).avvisi || [];
+  const oggi = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  const sposta = function (iso, g) { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + g); return d.toISOString().slice(0, 10); };
+  const want = {};
+  avvisi.forEach(function (a) {
+    if (!a || !a.id || !/^\d{4}-\d{2}-\d{2}$/.test(a.data || '') || a.data < oggi) return;
+    const tit = String(a.titolo || 'Scadenza').slice(0, 200), det = String(a.dettagli || '').slice(0, 500);
+    want[a.id] = { tipo: 'giorno', data: a.data, titolo: 'Scade: ' + tit, desc: det };
+    const pre = sposta(a.data, -PREAVVISO_GIORNI);
+    if (pre >= oggi) want[a.id + '#30'] = { tipo: 'pre', data: pre, titolo: 'Tra ' + PREAVVISO_GIORNI + ' giorni: ' + tit, desc: 'Scade il ' + a.data.split('-').reverse().join('/') + (det ? '. ' + det : '') };
+  });
+  const firma = function (w) { return [w.tipo, w.data, w.titolo, w.desc, ORA_AVVISI, PROMEMORIA_GIORNI.join(',')].join('|'); };
+  const da = Utilities.parseDate(oggi + ' 00:00', tz, 'yyyy-MM-dd HH:mm'), a5 = new Date(da.getTime() + 5 * 366 * 86400000);
+  let creati = 0, tolti = 0, uguali = 0;
+  cal.getEvents(da, a5).forEach(function (ev) {
+    const k = ev.getTag('spese');
+    if (!k) return;                                   // eventi non creati dallo script: non li tocca
+    const w = want[k];
+    if (w && !w.fatto && ev.getTag('firma') === firma(w)) { w.fatto = true; uguali++; return; }
+    ev.deleteEvent(); tolti++; if (tolti % 10 === 0) Utilities.sleep(500);
+  });
+  Object.keys(want).forEach(function (k) {
+    const w = want[k];
+    if (w.fatto) return;
+    let ev;
+    if (w.tipo === 'giorno') {
+      ev = cal.createAllDayEvent(w.titolo, Utilities.parseDate(w.data + ' 12:00', stz, 'yyyy-MM-dd HH:mm'), { description: w.desc });
+      ev.removeAllReminders();
+      // eventi di un giorno: i minuti si contano dalla mezzanotte del giorno della scadenza
+      PROMEMORIA_GIORNI.forEach(function (g) { ev.addPopupReminder(Math.min(40320, g * 1440 - ORA_AVVISI * 60)); });
+    } else {
+      const s = Utilities.parseDate(w.data + ' ' + ('0' + ORA_AVVISI).slice(-2) + ':00', tz, 'yyyy-MM-dd HH:mm');
+      ev = cal.createEvent(w.titolo, s, new Date(s.getTime() + 15 * 60000), { description: w.desc });
+      ev.removeAllReminders(); ev.addPopupReminder(0);
+    }
+    ev.setTag('spese', k); ev.setTag('firma', firma(w));
+    creati++; if (creati % 10 === 0) Utilities.sleep(500);
+  });
+  return 'Calendario "' + CALENDARIO + '": ' + creati + ' eventi creati, ' + tolti + ' tolti, ' + uguali + ' già a posto.';
 }

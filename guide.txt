@@ -2,7 +2,7 @@
 
 **App address:** https://comevuoitu.github.io/spese-casa-app/
 
-Guide version: 1.9.1. It applies to app version 1.9.1 and to script version 1.6. Versione italiana: nell'app, Impostazioni, "Guida" (file `guida.txt`).
+Guide version: 1.10. It applies to app version 1.10 and to script version 1.7. Versione italiana: nell'app, Impostazioni, "Guida" (file `guida.txt`).
 
 This guide is written to be followed by a person or by an AI assistant helping a person. Each step says what to do, what you should see at the end, and what to do if that does not happen.
 
@@ -176,6 +176,26 @@ To revoke someone's access: change the key in the script and publish a new versi
 
 To let someone use the app **with their own data**, send them the app address (https://comevuoitu.github.io/spese-casa-app/) and tell them to read the guide inside the app (connection screen, "Prima volta? Leggi la guida · Guide", then "English"): they follow the steps from step 1 with their own Google account.
 
+## Deadline alerts in your calendar (optional)
+
+From script 1.7 the open deadlines (expenses to pay and vehicle deadlines, driving licences included) can go into one of your Google Calendars. The notifications come from the phone's calendar, even when the app is closed.
+
+1. In Google Calendar (on a computer, `https://calendar.google.com`), next to **Altri calendari** (Other calendars) tap **+**, then **Crea nuovo calendario** (Create new calendar). Give it a name, for example `Scadenze di casa`. Use a dedicated calendar: the script writes only there.
+2. Update the script to version 1.7 (see "Updating the script"). In the line `const CALENDARIO = '';` write the exact calendar name, for example `const CALENDARIO = 'Scadenze di casa';`. Save.
+3. At the top of Apps Script choose the function **attivaCalendario** and tap **Esegui** (Run). Google asks for permission to manage your calendars: accept. The log should show "Aggiornamento notturno attivo".
+4. Publish a new version with **Gestisci deployment** (Manage deployments), the pencil, **Nuova versione** (New version).
+
+What happens then:
+- each deadline becomes an all-day event ("Scade: …") with reminders 7 days before and the day before at 9:00;
+- 30 days before there is a separate event ("Tra 30 giorni: …") at 9:00 (Google does not accept reminders more than 4 weeks ahead);
+- every night around 3:00 the script syncs the calendar: it adds new deadlines, moves changed ones and removes paid or done ones. Past events stay.
+- The list of deadlines is updated when the app saves something. After updating to app 1.10, opening it once is enough.
+- To alert other people too: in the calendar settings use **Condividi con persone specifiche** (Share with specific people). Each person sets reminders on their own calendar, though.
+
+## Reporting a problem
+
+In **Impostazioni** (Settings) tap **Segnala un problema** (Report a problem); it is also on the first screen. A short Google form opens: write what you were doing and what happened. The app adds the version, the page and the kind of device by itself. The report goes to the app's developer; your data is not sent, so do not write amounts, names or addresses. If the form does not show, tap **Apri il modulo a parte** (Open the form separately).
+
 ## Backups and security
 
 - The script automatically saves a **weekly backup** of `dati.json` in the folder **Spese di casa/backup** and keeps the last year of backups.
@@ -190,7 +210,7 @@ Only needed when the version history (in **Impostazioni**, **Novità e versioni*
 1. Open `https://script.google.com`, then the **Spese di casa** project.
 2. First copy your key from the line `const CHIAVE = '...';` and keep it aside.
 3. Open `https://comevuoitu.github.io/spese-casa-app/script-google.txt`, copy all the text, then in Apps Script delete all the text in `Code.gs` and paste the new one.
-4. Put your key back in the `const CHIAVE` line. Save.
+4. Put your key back in the `const CHIAVE` line and, if you use calendar alerts, the calendar name in the `const CALENDARIO` line. Save.
 5. Click **Deploy** (Esegui il deployment), then **Manage deployments** (Gestisci deployment), then the **pencil** (Edit).
 6. Under **Version** (Versione) choose **New version** (Nuova versione) and click **Deploy** (Esegui il deployment).
 
@@ -225,6 +245,8 @@ Useful facts for helping someone set up or troubleshoot. Not needed for normal u
 - Files on Google Drive: folder `Spese di casa` at the root of the Drive, containing `dati.json`, the sheet `Spese di casa (riepilogo)` and the subfolder `backup`.
 - On each device the app stores only the script address, the key and a copy of the data for offline use, in the browser's local storage under keys starting with `spese.` and in a cache prefixed `spese-` (other apps live on the same domain with their own prefixes). "Scollega questo dispositivo" (Disconnect this device) in Impostazioni erases the app's data on the device.
 - Structure of `dati.json`: `movimenti` (instalments, bills, taxes, expenses: each with `casa`, `tipo`, `voce`, `scadenza`, `importo`, `pagato`, `dataPag`, `conto`), `gestioni` (condominium years with budget `voci` and final figures), `promemoria` (things to ask), `conti` (payment accounts), `config` (names, addresses and details of the properties, deduction types, whether the garage and vehicle sections are shown), `garage` (vehicles, vehicle entries, monthly mileage, driving licences).
+- `dati.json` also contains `avvisi`: the list of open deadlines with a date (`id`, `data`, `titolo`, `dettagli`), recalculated by the app at every save. The script's `aggiornaCalendario` function uses it every night for the `CALENDARIO` calendar; it only touches future events tagged `spese`.
+- The **Segnala un problema** button opens a Google form of the app's developer; the app fills in only the technical information field.
 - Property codes in the data: `casa1` (home), `box1` (garage), `altre` (other properties).
 - Rules to follow when helping someone:
   1. Never ask for the key in a public channel and never write it in files that go on the website.

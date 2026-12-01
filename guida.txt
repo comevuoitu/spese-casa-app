@@ -2,7 +2,7 @@
 
 **Indirizzo dell'app:** https://comevuoitu.github.io/spese-casa-app/
 
-Versione della guida: 1.9.1. Vale per l'app 1.9.1 e per lo script 1.6. English version: in the app, Impostazioni, "Guida", then "English" (file `guide.txt`).
+Versione della guida: 1.10. Vale per l'app 1.10 e per lo script 1.7. English version: in the app, Impostazioni, "Guida", then "English" (file `guide.txt`).
 
 Questa guida è scritta per essere seguita da una persona oppure da un assistente AI che aiuta una persona. Ogni passaggio dice cosa fare, cosa si deve vedere alla fine e cosa fare se non succede. I nomi dei pulsanti sono scritti come compaiono sullo schermo, in italiano e, tra parentesi, in inglese, perché Google può mostrare l'una o l'altra lingua.
 
@@ -172,6 +172,26 @@ Per togliere l'accesso a qualcuno: cambia la chiave nello script e pubblica una 
 
 Per far usare l'app a qualcuno **con i suoi dati**, mandagli l'indirizzo dell'app (https://comevuoitu.github.io/spese-casa-app/) e digli di leggere la guida dentro l'app (schermata di collegamento, "Prima volta? Leggi la guida"): segue i passi dal passo 1 con il suo account Google.
 
+## Avvisi delle scadenze nel calendario (facoltativo)
+
+Dallo script 1.7 le scadenze aperte (spese da pagare e scadenze dei veicoli, patenti comprese) possono finire in un tuo Google Calendar. Le notifiche te le manda il calendario del telefono, anche ad app chiusa.
+
+1. In Google Calendar (dal computer, `https://calendar.google.com`), accanto ad **Altri calendari** (Other calendars) tocca **+**, poi **Crea nuovo calendario** (Create new calendar). Dagli un nome, per esempio `Scadenze di casa`. Usa un calendario apposito: lo script scrive solo lì.
+2. Aggiorna lo script alla versione 1.7 (vedi "Aggiornare lo script"). Nella riga `const CALENDARIO = '';` scrivi il nome esatto del calendario, per esempio `const CALENDARIO = 'Scadenze di casa';`. Salva.
+3. In alto in Apps Script scegli la funzione **attivaCalendario** e tocca **Esegui** (Run). Google chiede il permesso di gestire i calendari: accetta. Nel registro deve comparire "Aggiornamento notturno attivo".
+4. Pubblica una nuova versione con **Gestisci deployment**, la matita, **Nuova versione**.
+
+Cosa succede poi:
+- ogni scadenza diventa un evento di un giorno ("Scade: …") con promemoria 7 giorni prima e il giorno prima alle 9;
+- 30 giorni prima c'è un evento a parte ("Tra 30 giorni: …") alle 9 (Google non accetta promemoria oltre 4 settimane);
+- ogni notte verso le 3 lo script allinea il calendario: aggiunge le scadenze nuove, sposta quelle cambiate e toglie quelle pagate o fatte. Gli eventi passati restano.
+- L'elenco delle scadenze si aggiorna quando l'app salva qualcosa. Dopo l'aggiornamento all'app 1.10 basta aprirla una volta.
+- Per avvisare anche altre persone: nelle impostazioni del calendario usa **Condividi con persone specifiche** (Share with specific people). I promemoria però ognuno li imposta sul proprio calendario.
+
+## Segnalare un problema
+
+In **Impostazioni** tocca **Segnala un problema** (si trova anche nella prima schermata). Si apre un breve modulo Google: scrivi cosa stavi facendo e cosa è successo. L'app aggiunge da sola la versione, la pagina e il tipo di dispositivo. La segnalazione arriva a chi sviluppa l'app; i tuoi dati non vengono inviati, quindi non scrivere importi, nomi o indirizzi. Se il modulo non si vede, tocca **Apri il modulo a parte**.
+
 ## Backup e sicurezza
 
 - Lo script salva da solo un **backup a settimana** di `dati.json` nella cartella **Spese di casa/backup** e tiene quelli dell'ultimo anno.
@@ -186,7 +206,7 @@ Serve solo quando lo storico delle versioni (in **Impostazioni**, **Novità e ve
 1. Apri `https://script.google.com`, poi il progetto **Spese di casa**.
 2. Prima di tutto copia la tua chiave dalla riga `const CHIAVE = '...';` e tienila da parte.
 3. Apri `https://comevuoitu.github.io/spese-casa-app/script-google.txt`, copia tutto il testo, poi in Apps Script cancella tutto il testo di `Code.gs` e incolla quello nuovo.
-4. Rimetti la tua chiave nella riga `const CHIAVE`. Salva.
+4. Rimetti la tua chiave nella riga `const CHIAVE` e, se usi gli avvisi nel calendario, il nome del calendario nella riga `const CALENDARIO`. Salva.
 5. Tocca **Esegui il deployment** (Deploy), poi **Gestisci deployment** (Manage deployments), poi la **matita** (Edit).
 6. In **Versione** (Version) scegli **Nuova versione** (New version) e tocca **Esegui il deployment** (Deploy).
 
@@ -221,6 +241,8 @@ Fatti utili per aiutare qualcuno a configurare o a risolvere un problema. Non se
 - File su Google Drive: cartella `Spese di casa` nella radice del Drive, con `dati.json`, il foglio `Spese di casa (riepilogo)` e la sottocartella `backup`.
 - Sul dispositivo l'app tiene solo l'indirizzo dello script, la chiave e una copia dei dati per funzionare offline, nella memoria locale del browser con chiavi che iniziano con `spese.` e una cache con prefisso `spese-` (sullo stesso dominio ci sono altre app, che usano i loro prefissi). "Scollega questo dispositivo" in Impostazioni cancella i dati dell'app sul dispositivo.
 - Struttura di `dati.json`: `movimenti` (rate, bollette, tasse, spese: ognuno con `casa`, `tipo`, `voce`, `scadenza`, `importo`, `pagato`, `dataPag`, `conto`), `gestioni` (anni del condominio con `voci` del preventivo e consuntivo), `promemoria` (cose da chiedere), `conti`, `config` (nomi, indirizzi e dettagli degli immobili, tipi di detrazione, sezioni box e veicoli attive), `garage` (veicoli, voci dei veicoli, km mensili, patenti).
+- `dati.json` contiene anche `avvisi`: l'elenco delle scadenze aperte con data (`id`, `data`, `titolo`, `dettagli`), ricalcolato dall'app a ogni salvataggio. La funzione `aggiornaCalendario` dello script lo usa ogni notte per il calendario `CALENDARIO`; tocca solo gli eventi futuri con il tag `spese`.
+- Il pulsante **Segnala un problema** apre un modulo Google di chi sviluppa l'app; l'app riempie solo il campo delle informazioni tecniche.
 - Codici degli immobili nei dati: `casa1` (casa), `box1` (box), `altre` (altre case).
 - Regole da rispettare quando si aiuta qualcuno:
   1. Non chiedere mai la chiave a voce alta in un canale pubblico e non scriverla in file che vanno sul sito.

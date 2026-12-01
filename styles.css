@@ -301,3 +301,6 @@ button.vart { border: 0; padding: 0; cursor: pointer; font: inherit; color: inhe
   .grid2 .tile .ill { aspect-ratio: 2.1; }
   .grid3 .tile .ill { aspect-ratio: 1.9; }
 }
+
+/* Google Form for problem reports */
+.formframe { width: 100%; height: clamp(320px, calc(100dvh - 340px), 640px); border: 1px solid var(--line); border-radius: 12px; background: #fff; margin: 10px 0; }

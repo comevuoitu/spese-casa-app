@@ -4,7 +4,7 @@ A small app for keeping track of household expenses: condominium fees (yearly bu
 
 **Open the app:** https://comevuoitu.github.io/spese-casa-app/
 
-It installs on iPhone, iPad, Android, Mac and PC, and works offline. The app's interface is in Italian; the guide is in Italian and English.
+It installs on iPhone, iPad, Android, Mac and PC, and works offline. Optionally, the Google script can put upcoming deadlines into one of your Google Calendars, so your phone reminds you even when the app is closed. The app's interface is in Italian; the guide is in Italian and English.
 
 ## Use it with your own data
 

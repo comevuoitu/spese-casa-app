@@ -2,6 +2,11 @@ SPESE DI CASA - STORICO DELLE VERSIONI
 
 Accanto a ogni versione è indicato se va aggiornato anche lo script su Google (Code.gs).
 
+1.10 (01/12/2026)
+- Avvisi delle scadenze nel tuo Google Calendar (facoltativo): ogni scadenza aperta, spese e veicoli, diventa un evento con promemoria 7 giorni prima e il giorno prima alle 9, più un evento "Tra 30 giorni" alle 9. Il calendario si aggiorna da solo ogni notte. Come attivarlo: guida, "Avvisi delle scadenze nel calendario".
+- Segnala un problema: in Impostazioni e nella prima schermata un breve modulo per segnalare un problema a chi sviluppa l'app. Partono solo il testo, la versione, la pagina e il tipo di dispositivo; i tuoi dati no.
+- Script Google: da aggiornare alla versione 1.7 solo se vuoi gli avvisi nel calendario; altrimenti non serve.
+
 1.9.1 (30/11/2026)
 - Numero sull'icona dell'app: quante scadenze sono già scadute o scadono entro 7 giorni (spese da pagare e scadenze dei veicoli). Si aggiorna quando apri l'app. Funziona sul computer (Chrome ed Edge, app installata) e su iPhone, iPad e Mac con Safari dopo aver toccato "Mostra il numero sull'icona" in Impostazioni. Chrome su Android non lo supporta.
 - Script Google: non serve aggiornarlo (resta la versione 1.6).

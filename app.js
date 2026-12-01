@@ -10,9 +10,13 @@
 /* Spese di casa: PWA. Data live in Google Drive (dati.json) through a personal Apps Script; a Google Sheet copy is rebuilt after each change. */
 
 // ---------------------------------------------------------------- config & state
-const VERSION = "1.9.1";
+const VERSION = "1.10";
 const LS = { cfg: "spese.cfg", cache: "spese.cache" };
 const TEST = window.SPESE_TEST || null;
+// "Segnala un problema": the app author's Google Form, shown inside the app. Answers go to the author's sheet.
+// Only the technical field is filled in by the app (version, page, device); no data from the app is sent.
+const FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSfdHdexPrU8sIMFwB1b5PsFHDpryGTn8U60ymEhylxdbYUO_g/viewform";
+const FORM_INFO = "entry.1287823686";
 
 const S = { cfg: load(LS.cfg) || { url: "", key: "" }, data: null, etag: null, pending: [], sync: "idle", sheetUrl: null, excelTimer: null, flushTimer: null };
 
@@ -107,6 +111,7 @@ function apply(data, op) {
   if (/^g(veh|delveh|item|delitem|pat|patente|delpatente|km|import|flag)$/.test(op.op)) applyGarage(data, op);
   if (op.op === "rekey") rekey(data);
   if (op.op === "config") data.config = op.config;
+  // op "avvisi": nothing to change here; flush() recalculates data.avvisi before saving
   data.aggiornato = new Date().toISOString();
 }
 // 1.5: the old property codes (which spelled the street names) become neutral codes; only hashes of the old codes appear here
@@ -162,6 +167,7 @@ async function flush(retry = 0) {
   if (!navigator.onLine) { setSync("offline"); return; }
   setSync("saving");
   try {
+    S.data.avvisi = calcAvvisi();
     const j = await api("save", { baseRev: S.etag, data: S.data });
     if (j.conflict && retry < 2) {             // changed on another device: take theirs and replay our edits
       S.data = j.data; S.etag = j.rev;
@@ -337,6 +343,7 @@ function route() { const h = (location.hash || "#home").slice(1).split("/"); ret
 function render() {
   const app = $("#app");
   if (!S.data) return;
+  if (!TEST && !S.pending.length && !S.avvisiCheck && JSON.stringify(calcAvvisi()) !== JSON.stringify(S.data.avvisi || [])) { S.avvisiCheck = true; setTimeout(() => { commit({ op: "avvisi" }); S.avvisiCheck = false; }, 0); }
   if (needsRekey(S.data) && !S.rekeying) { S.rekeying = true; setTimeout(() => { commit({ op: "rekey" }); S.rekeying = false; }, 0); }
   S.lastCW = CW();
   const r = route(); const v = ROUTES[r.name] || ROUTES.home;
@@ -593,7 +600,7 @@ ROUTES.movimenti = () => {
 };
 
 ROUTES.impostazioni = () => ({ title: "Impostazioni", tab: "impostazioni", html: `
-  <div class="hero" style="grid-template-columns:64px 1fr"><div style="width:64px;height:64px">${ART.logo}</div><div><h2>Spese di casa</h2><div class="small">versione ${VERSION}</div><button class="btn" data-act="versioni" style="margin-top:8px;min-height:36px;padding:6px 12px">Novità e versioni</button> <button class="btn" data-act="guida" style="margin-top:8px;min-height:36px;padding:6px 12px">Guida</button></div></div>
+  <div class="hero" style="grid-template-columns:64px 1fr"><div style="width:64px;height:64px">${ART.logo}</div><div><h2>Spese di casa</h2><div class="small">versione ${VERSION}</div><button class="btn" data-act="versioni" style="margin-top:8px;min-height:36px;padding:6px 12px">Novità e versioni</button> <button class="btn" data-act="guida" style="margin-top:8px;min-height:36px;padding:6px 12px">Guida</button>${reportBtn(' style="margin-top:8px;min-height:36px;padding:6px 12px"')}</div></div>
   ${installBox()}
   ${badgeBox()}
   <div class="sec-h"><h2>Immobili e detrazioni</h2><span class="small">salvati solo su Drive</span></div>
@@ -1280,6 +1287,31 @@ function configForm() {
     closeSheet(); commit({ op: "config", config: Object.assign({}, c, { immobili: imm, detrazioni: det, detrazioniTitolo: val("c-dtit") || "Detrazioni", box: $("#c-hasbox").checked, veicoli: $("#c-hasveh").checked }) }, "Salvato su Drive");
   };
 }
+// Open deadlines saved with the data as "avvisi", so the Google script can put them in a calendar.
+// Only open items with a date; no filtering by today, so the list changes only when the data changes.
+function calcAvvisi() {
+  const out = [];
+  openItems(m => /^\d{4}-\d{2}-\d{2}$/.test(m.scadenza || "")).forEach(m => out.push({ id: "m-" + m.id, data: m.scadenza, titolo: m.voce || TIPI[m.tipo] || "Scadenza", dettagli: [caseNome(m.casa), TIPI[m.tipo], m.importo != null ? eur(m.importo) : ""].filter(Boolean).join(" · ") }));
+  if (S.data && S.data.garage) vehicleDeadlines(false).forEach(d => { const v = VH(d.vid);
+    out.push({ id: "v-" + d.id, data: d.date, titolo: [d.cat, v && v.name, d.patente && d.label].filter(Boolean).join(" "), dettagli: [d.cost ? eur(d.cost) : "", d.note || ""].filter(Boolean).join(" · ") }); });
+  return out.sort((a, b) => a.data.localeCompare(b.data) || a.id.localeCompare(b.id));
+}
+
+// "Segnala un problema": opens the Google Form in a panel, with the technical field already filled in.
+window.addEventListener("error", e => { S.lastErr = String(e.message || "").slice(0, 200); });
+function reportUrl(embedded) {
+  const r = route(), info = ["v" + VERSION, "pagina " + r.name, matchMedia("(display-mode: standalone)").matches || navigator.standalone ? "installata" : "browser",
+    innerWidth + "x" + innerHeight, navigator.userAgent, S.lastErr ? "errore: " + S.lastErr : ""].filter(Boolean).join(" | ").slice(0, 500);
+  return FORM_URL + "?" + (embedded ? "embedded=true&" : "") + "usp=pp_url&" + FORM_INFO + "=" + encodeURIComponent(info);
+}
+function reportForm() {
+  openSheet(`<h2>Segnala un problema</h2>
+    <div class="small">Racconta cosa stavi facendo, cosa ti aspettavi e cosa è successo invece. La segnalazione arriva a chi sviluppa l'app; i tuoi dati non vengono inviati. <b>Non scrivere importi, nomi, indirizzi o altri dati personali.</b></div>
+    <iframe class="formframe" src="${esc(reportUrl(true))}" title="Modulo per segnalare un problema" loading="lazy"></iframe>
+    <div class="actions"><a class="btn" href="${esc(reportUrl(false))}" target="_blank" rel="noopener">Apri il modulo a parte</a><button type="button" class="btn primary" data-close>Chiudi</button></div>`);
+}
+const reportBtn = (st = "") => FORM_URL ? ` <button class="btn" data-act="segnala"${st}>Segnala un problema</button>` : "";
+
 // Number on the installed app's icon: overdue deadlines plus those due within BADGE_DAYS.
 // Updated only while the app is open. Works where the browser supports the Badging API
 // (Chrome and Edge on Windows and Mac; Safari on iPhone, iPad and Mac after notification permission);
@@ -1360,6 +1392,7 @@ document.addEventListener("click", async e => {
     if (a === "logout") { drop(LS.cfg); drop(LS.cache); location.reload(); return; }
     if (a === "import") return $("#importfile").click();
     if (a === "listbk") return listBackups();
+    if (a === "segnala") return reportForm();
     if (a === "versioni") return showVersions();
     if (a === "guida") return showGuide();
     if (a === "zero") return startFromZero();
@@ -1412,7 +1445,7 @@ function showSetup(msg) {
       <label class="full">Indirizzo dello script<input id="s-url" value="${esc(S.cfg.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off"></label>
       <label class="full">Chiave segreta<input id="s-key" type="password" value="${esc(S.cfg.key)}" autocomplete="off" autocapitalize="off"></label>
       <button class="btn primary full">Collega</button></form>
-    <button class="btn" data-act="guida">Prima volta? Leggi la guida · Guide</button>`);
+    <button class="btn" data-act="guida">Prima volta? Leggi la guida · Guide</button>${reportBtn()}`);
   $("#setup").onsubmit = e => { e.preventDefault(); const url = val("s-url"), key = val("s-key");
     if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(url)) return toast("L'indirizzo deve iniziare con https://script.google.com/macros/s/ e finire con /exec");
     if (key.length < 8) return toast("La chiave deve avere almeno 8 caratteri");
