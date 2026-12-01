@@ -10,7 +10,7 @@
 /* Spese di casa: PWA. Data live in Google Drive (dati.json) through a personal Apps Script; a Google Sheet copy is rebuilt after each change. */
 
 // ---------------------------------------------------------------- config & state
-const VERSION = "1.10";
+const VERSION = "1.10.1";
 const LS = { cfg: "spese.cfg", cache: "spese.cache" };
 const TEST = window.SPESE_TEST || null;
 // "Segnala un problema": the app author's Google Form, shown inside the app. Answers go to the author's sheet.
@@ -1310,7 +1310,7 @@ function reportForm() {
     <iframe class="formframe" src="${esc(reportUrl(true))}" title="Modulo per segnalare un problema" loading="lazy"></iframe>
     <div class="actions"><a class="btn" href="${esc(reportUrl(false))}" target="_blank" rel="noopener">Apri il modulo a parte</a><button type="button" class="btn primary" data-close>Chiudi</button></div>`);
 }
-const reportBtn = (st = "") => FORM_URL ? ` <button class="btn" data-act="segnala"${st}>Segnala un problema</button>` : "";
+const reportBtn = (st = "") => FORM_URL ? ` <button class="btn report" data-act="segnala"${st}>Segnala un problema</button>` : "";
 
 // Number on the installed app's icon: overdue deadlines plus those due within BADGE_DAYS.
 // Updated only while the app is open. Works where the browser supports the Badging API
