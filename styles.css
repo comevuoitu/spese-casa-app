@@ -194,7 +194,12 @@ ul.notes { margin: 0; padding: 12px 14px 12px 30px; display: grid; gap: 6px; fon
 .toast.show { opacity: 1; transform: translateX(-50%); }
 .prom { display: grid; grid-template-columns: auto 1fr; gap: 12px; padding: 14px; border-top: 1px solid var(--line); align-items: start; }
 .prom:first-child { border-top: 0; }
-.prom input { width: 24px; height: 24px; margin-top: 1px; accent-color: var(--accent); }
+.prom { padding: 6px 14px 6px 4px; gap: 4px; }
+.promchk { display: grid; place-items: center; width: 48px; min-height: 48px; cursor: pointer; }
+.prom input { width: 24px; height: 24px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.promtxt { all: unset; display: block; padding: 10px 0; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+.promtxt:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+@media (hover: hover) { .promtxt:hover .t1 { color: var(--accent); } }
 .prom.done .t1 { text-decoration: line-through; color: var(--muted); }
 .center { min-height: 70vh; display: grid; place-items: center; text-align: center; padding: 24px; }
 .center .box { display: grid; gap: 14px; justify-items: center; max-width: 420px; }

@@ -2,6 +2,11 @@ SPESE DI CASA - STORICO DELLE VERSIONI
 
 Accanto a ogni versione è indicato se va aggiornato anche lo script su Google (Code.gs).
 
+1.11 (02/12/2026)
+- Da chiedere: una domanda si segna come risolta solo toccando il quadratino, non più toccando la riga per sbaglio.
+- Da chiedere: toccando il testo si apre la domanda e la puoi modificare (immobile, priorità, riferimento, testo, cosa fare), riaprire o eliminare.
+- Script Google: non serve aggiornarlo (resta la versione 1.7).
+
 1.10.2 (01/12/2026)
 - Il pulsante "Segnala un problema" ha la scritta rossa, dello stesso colore di "Scollega questo dispositivo", su un pulsante normale.
 - Script Google: non serve aggiornarlo (resta la versione 1.7).

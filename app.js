@@ -10,7 +10,7 @@
 /* Spese di casa: PWA. Data live in Google Drive (dati.json) through a personal Apps Script; a Google Sheet copy is rebuilt after each change. */
 
 // ---------------------------------------------------------------- config & state
-const VERSION = "1.10.2";
+const VERSION = "1.11";
 const LS = { cfg: "spese.cfg", cache: "spese.cache" };
 const TEST = window.SPESE_TEST || null;
 // "Segnala un problema": the app author's Google Form, shown inside the app. Answers go to the author's sheet.
@@ -106,6 +106,7 @@ function apply(data, op) {
   if (op.op === "delmov") data.movimenti = data.movimenti.filter(x => x.id !== op.id);
   if (op.op === "delgest") data.gestioni = data.gestioni.filter(x => x.id !== op.id);
   if (op.op === "gest") { const i = data.gestioni.findIndex(x => x.id === op.item.id); if (i >= 0) data.gestioni[i] = op.item; else data.gestioni.push(op.item); }
+  if (op.op === "delprom") data.promemoria = data.promemoria.filter(x => x.id !== op.id);
   if (op.op === "prom") { const i = data.promemoria.findIndex(x => x.id === op.item.id); if (i >= 0) data.promemoria[i] = op.item; else data.promemoria.push(op.item); }
   if (op.op === "conto" && !data.conti.includes(op.name)) data.conti.push(op.name);
   if (/^g(veh|delveh|item|delitem|pat|patente|delpatente|km|import|flag)$/.test(op.op)) applyGarage(data, op);
@@ -576,9 +577,10 @@ ROUTES.chiedere = () => {
   const p = S.data.promemoria; const ord = { Alta: 0, Media: 1, Bassa: 2 };
   const open = p.filter(x => !x.fatto).sort((a, b) => (ord[a.priorita] ?? 3) - (ord[b.priorita] ?? 3));
   const done = p.filter(x => x.fatto);
-  const row = x => `<label class="prom${x.fatto ? " done" : ""}"><input type="checkbox" data-prom="${esc(x.id)}"${x.fatto ? " checked" : ""}><div><div class="t1">${esc(x.testo)}</div>
+  // only the checkbox marks a question as done; tapping the text opens it to edit
+  const row = x => `<div class="prom${x.fatto ? " done" : ""}"><label class="promchk" title="${x.fatto ? "Riapri" : "Segna come risolta"}"><input type="checkbox" data-prom="${esc(x.id)}"${x.fatto ? " checked" : ""} aria-label="Risolta"></label><button type="button" class="promtxt" data-editprom="${esc(x.id)}"><div class="t1">${esc(x.testo)}</div>
     <div class="t2">${x.priorita && !x.fatto ? `<span class="pill ${x.priorita === "Alta" ? "crit" : x.priorita === "Media" ? "warn" : ""}">${esc(x.priorita)}</span> ` : ""}${esc(caseNome(x.casa) || "")}${x.riferimento ? " · " + esc(x.riferimento) : ""}</div>
-    ${x.azione && x.azione !== "Nessuna azione." ? `<div class="t2"><b>Cosa fare:</b> ${esc(x.azione)}</div>` : ""}</div></label>`;
+    ${x.azione && x.azione !== "Nessuna azione." ? `<div class="t2"><b>Cosa fare:</b> ${esc(x.azione)}</div>` : ""}</button></div>`;
   return { title: "Da chiedere", back: "home", tab: "home", html: `
     <button class="btn primary block" data-newprom>${IC.plus} Aggiungi</button>
     ${open.length ? `<div class="list">${open.map(row).join("")}</div>` : emptyBox("ok", "Nessuna domanda aperta.")}
@@ -774,15 +776,23 @@ function gestForm(id) {
     closeSheet(); commit({ op: "gest", item: Object.assign({}, g, { voci, saldoPrec: prec, saldoAdmin: adm, note: nota ? (g.note || []).concat([nota]) : (g.note || []) }) }, "Gestione aggiornata");
   };
 }
-function promForm() {
-  openSheet(`<h2>Cosa devi chiedere</h2><form class="form" id="f">
-    <label>Immobile<select id="q-casa">${opt([["casa1", caseNome("casa1")]].concat(hasBox() ? [["box1", caseNome("box1")]] : []), "casa1")}</select></label>
-    <label>Priorità<select id="q-pr">${opt(["Alta", "Media", "Bassa"], "Media")}</select></label>
-    <label class="full">Domanda o problema<textarea id="q-t"></textarea></label>
-    <label class="full">A chi, o cosa fare<input id="q-a"></label>
-    <div class="actions full"><button type="button" class="btn" data-close>Annulla</button><button class="btn primary">Aggiungi</button></div></form>`);
+function promForm(id) {
+  const p = id ? S.data.promemoria.find(x => x.id === id) : null;
+  const x = p || { casa: "casa1", priorita: "Media", testo: "", azione: "", riferimento: "", fatto: false };
+  const imm = [["casa1", caseNome("casa1")]].concat(hasBox() || x.casa === "box1" ? [["box1", caseNome("box1")]] : []);
+  openSheet(`<h2>${p ? "Modifica la domanda" : "Cosa devi chiedere"}</h2><form class="form" id="f">
+    <label>Immobile<select id="q-casa">${opt(imm, x.casa)}</select></label>
+    <label>Priorità<select id="q-pr">${opt(["Alta", "Media", "Bassa"], x.priorita || "Media")}</select></label>
+    <label class="full">Riferimento (facoltativo)<input id="q-rif" value="${esc(x.riferimento || "")}" placeholder="es. 2026/27"></label>
+    <label class="full">Domanda o problema<textarea id="q-t" rows="5">${esc(x.testo || "")}</textarea></label>
+    <label class="full">A chi, o cosa fare<textarea id="q-a" rows="3">${esc(x.azione || "")}</textarea></label>
+    ${p ? `<label class="full check"><input type="checkbox" id="q-done"${x.fatto ? " checked" : ""}> Risolta</label>` : ""}
+    <div class="actions full">${p ? '<button type="button" class="btn danger" id="q-del">Elimina</button>' : ""}<button type="button" class="btn" data-close>Annulla</button><button class="btn primary">${p ? "Salva" : "Aggiungi"}</button></div></form>`);
   $("#f").onsubmit = e => { e.preventDefault(); if (!val("q-t")) return toast("Scrivi la domanda");
-    closeSheet(); commit({ op: "prom", item: { id: uid(), casa: val("q-casa"), priorita: val("q-pr"), testo: val("q-t"), azione: val("q-a"), fatto: false } }, "Aggiunta"); };
+    const item = Object.assign({}, x, { id: x.id || uid(), casa: val("q-casa"), priorita: val("q-pr"), riferimento: val("q-rif"), testo: val("q-t"), azione: val("q-a"), fatto: p ? $("#q-done").checked : false });
+    if (!item.riferimento) delete item.riferimento;
+    closeSheet(); commit({ op: "prom", item }, p ? "Salvata" : "Aggiunta"); };
+  const d = $("#q-del"); if (d) d.onclick = () => { if (d.dataset.armed) { closeSheet(); commit({ op: "delprom", id: p.id }, "Eliminata"); } else { d.dataset.armed = 1; d.textContent = "Tocca ancora per eliminare"; } };
 }
 
 // ---------------------------------------------------------------- backup e ripristino
@@ -1379,6 +1389,7 @@ document.addEventListener("click", async e => {
   const nb = t.closest("[data-newbill]"); if (nb) { const [tp, cs] = nb.dataset.newbill.split("/"); return newBill(tp, cs); }
   const nm = t.closest("[data-newmov]"); if (nm) { const [cs, tp] = nm.dataset.newmov.split("/"); return movForm(null, { casa: cs || "casa1", tipo: tp || "casa", categoria: tp === "tari" ? todayISO().slice(0, 4) : undefined }); }
   if (t.closest("[data-newprom]")) return promForm();
+  const ep = t.closest("[data-editprom]"); if (ep) return promForm(ep.dataset.editprom);
   const gl = t.closest("[data-guide]"); if (gl) return showGuide(gl.dataset.guide);
   const vg = garageClick(t, e); if (vg !== undefined) return vg;
   const tp = t.closest("[data-tipo]"); if (tp) { Q.tipo = tp.dataset.tipo; return render(); }
