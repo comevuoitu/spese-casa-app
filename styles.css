@@ -312,3 +312,10 @@ button.vart { border: 0; padding: 0; cursor: pointer; font: inherit; color: inhe
 
 /* "Segnala un problema": same red text as "Scollega questo dispositivo", on a normal button */
 .btn.report { color: var(--crit); }
+
+/* bollette da PDF */
+.pdfnote { background: var(--warn-soft); color: var(--ink); border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.4; }
+.pdfnote b { color: var(--warn); }
+.btnrow { gap: 10px; margin: 4px 0 12px; }
+.btnrow .btn { width: 100%; }
+body.dropping::after { content: "Rilascia qui la bolletta PDF"; position: fixed; inset: 12px; border: 3px dashed var(--accent); border-radius: 20px; display: grid; place-items: center; font: 600 20px var(--font, inherit); color: var(--accent); background: color-mix(in srgb, var(--bg) 85%, transparent); z-index: 999; pointer-events: none; }

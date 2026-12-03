@@ -20,10 +20,17 @@ Usa anche questi componenti di altri, con le loro licenze, tutte compatibili con
    Figtree: Copyright The Figtree Project Authors (Erik D. Kennedy). https://fonts.google.com/specimen/Figtree
    Fredoka: Copyright The Fredoka Project Authors (Milena Brandão). https://fonts.google.com/specimen/Fredoka
 
+3. PDF.js 4.10.38 (file lib/pdf.min.js e lib/pdf.worker.min.js, build "legacy", inclusi così come sono)
+   Uso: leggere il testo delle bollette in PDF, solo sul dispositivo. Si carica solo quando leggi un PDF.
+   Licenza: Apache License 2.0 (testo completo in lib/pdfjs-LICENSE.txt). Copyright 2024 Mozilla Foundation.
+   https://github.com/mozilla/pdf.js
+   La licenza Apache 2.0 è compatibile con la GPL versione 3.
+
 Le illustrazioni (casa, box, pannello solare, fornello, veicoli), le icone e il resto del codice
 sono stati scritti per questa app e rientrano nella licenza GPL versione 3 dell'app.
 
 ----
 English summary: Spese di casa is GPL-3.0-or-later. It ships ExcelJS 4.4.0 (MIT, with its bundled
-dependencies under permissive licences, including JSZip under MIT or GPLv3) and loads the Figtree and
+dependencies under permissive licences, including JSZip under MIT or GPLv3) PDF.js 4.10.38 (Apache-2.0, licence text in lib/pdfjs-LICENSE.txt),
+and loads the Figtree and
 Fredoka fonts from Google Fonts (SIL Open Font License 1.1). All are compatible with GPL-3.0.

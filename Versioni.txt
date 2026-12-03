@@ -2,6 +2,14 @@ SPESE DI CASA - STORICO DELLE VERSIONI
 
 Accanto a ogni versione è indicato se va aggiornato anche lo script su Google (Code.gs).
 
+2.0 (03/12/2026)
+Un passo grande: insieme alle versioni da 1.9 a 1.11 (uso comodo dal computer, avvisi delle scadenze nel calendario, segnalazioni, domande da chiedere modificabili), ora l'app legge anche le bollette in PDF.
+- Bollette da PDF: in Casa, Luce, Gas o Internet tocca "Leggi da PDF" (oppure "Compila da una bolletta PDF" in un nuovo movimento; sul computer puoi anche trascinare il PDF sull'app). L'app legge importo, scadenza, periodo, consumo, numero e data della fattura e compila il modulo: controlli e salvi.
+- Riconosce le bollette Sorgenia (luce e gas) e Vodafone (internet); per gli altri fornitori prova una lettura parziale.
+- Se la bolletta segnala una fattura precedente non pagata, l'app lo mostra in cima al modulo. Se la bolletta è già inserita, apre quella esistente.
+- Sola lettura: il PDF viene letto sul dispositivo e non viene salvato né inviato da nessuna parte.
+- Script Google: non serve aggiornarlo (resta la versione 1.7).
+
 1.11 (02/12/2026)
 - Da chiedere: una domanda si segna come risolta solo toccando il quadratino, non più toccando la riga per sbaglio.
 - Da chiedere: toccando il testo si apre la domanda e la puoi modificare (immobile, priorità, riferimento, testo, cosa fare), riaprire o eliminare.

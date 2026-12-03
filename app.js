@@ -10,7 +10,7 @@
 /* Spese di casa: PWA. Data live in Google Drive (dati.json) through a personal Apps Script; a Google Sheet copy is rebuilt after each change. */
 
 // ---------------------------------------------------------------- config & state
-const VERSION = "1.11";
+const VERSION = "2.0";
 const LS = { cfg: "spese.cfg", cache: "spese.cache" };
 const TEST = window.SPESE_TEST || null;
 // "Segnala un problema": the app author's Google Form, shown inside the app. Answers go to the author's sheet.
@@ -472,7 +472,7 @@ ROUTES.utenza = arg => {
     <div class="kpis"><div class="kpi"><span>Ogni 30 gg (12 mesi)</span><b class="num">${eur(per30)}</b></div><div class="kpi"><span>Nel ${yearNow}</span><b class="num">${eur(thisYear)}</b></div>
       <div class="kpi"><span>${unit ? "Consumo 12 mesi" : "Bollette"}</span><b class="num">${unit ? Math.round(cons12) + " " + unit : bills.length}</b></div></div>
     ${chart}
-    <button class="btn primary block" data-newbill="${tipo}/${casa}">${IC.plus} Nuova bolletta</button>
+    <div class="grid2 btnrow"><button class="btn primary" data-newbill="${tipo}/${casa}">${IC.plus} Nuova bolletta</button><button class="btn" data-pdfbill="${casa}">Leggi da PDF</button></div>
     <div class="list">${bills.map(b => itemRow(b, { date: x => x.dal, sub: [b.dal && b.al ? dmy(b.dal) + " – " + dmy(b.al) : "", b.consumo != null && unit ? b.consumo + " " + unit : ""].filter(Boolean).join(" · ") })).join("")}</div>` };
 };
 
@@ -632,7 +632,7 @@ ROUTES.impostazioni = () => ({ title: "Impostazioni", tab: "impostazioni", html:
 const FINE = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
 function openSheet(html) {
   if (!$("#sheet").classList.contains("open")) S.lastFocus = document.activeElement;
-  $("#sheet").innerHTML = '<div class="grab"></div>' + html; $("#sheet").classList.add("open"); $("#scrim").classList.add("open");
+  $("#sheet").innerHTML = '<div class="grab"></div>' + html; $("#sheet").scrollTop = 0; $("#sheet").classList.add("open"); $("#scrim").classList.add("open");
   if (FINE()) setTimeout(() => { const f = $("#sheet").querySelector("input:not([type=hidden]):not([hidden]):not([readonly]), select, textarea, button.primary, button"); if (f) f.focus({ preventScroll: true }); }, 60);
 }
 function closeSheet() {
@@ -666,7 +666,9 @@ function movForm(id, preset) {
   if (!m) return;
   const isBill = ["luce", "gas", "internet"].includes(m.tipo);
   const gopts = [["", "Nessuna"], ...G().filter(g => g.casa === m.casa).map(g => [g.id, g.nome])];
+  const pdfInfo = m._pdf ? `<div class="pdfnote full">${m._avvisi && m._avvisi.length ? m._avvisi.map(a => `<b>${esc(a)}</b><br>`).join("") : ""}Dati letti dal PDF${m._parziale ? " (fornitore non riconosciuto: lettura parziale)" : ""}. Controllali prima di salvare.</div>` : "";
   openSheet(`<h2>${id ? "Modifica" : "Nuovo movimento"}</h2><form class="form" id="f">
+    ${pdfInfo}${!id && !m._pdf ? `<button type="button" class="btn full" data-pdfbill="${esc(m.casa)}">Compila da una bolletta PDF</button>` : ""}
     <label>Immobile<select id="m-casa">${opt(caseEntries(), m.casa)}</select></label>
     <label>Tipo<select id="m-tipo">${opt(Object.entries(TIPI), m.tipo)}</select></label>
     <label class="full">Descrizione<input id="m-voce" value="${esc(m.voce)}" required></label>
@@ -708,11 +710,50 @@ function movForm(id, preset) {
       detrazione: detr || null, stima: $("#m-stima").checked, note: val("m-note") || null });
     if (item.pagato != null && !item.dataPag) item.dataPag = todayISO();
     if (!item.ordine) item.ordine = Date.now();
+    ["_pdf", "_avvisi", "_parziale"].forEach(k => delete item[k]);
     Object.keys(item).forEach(k => { if (item[k] === null || item[k] === "" || item[k] === false) delete item[k]; });
     closeSheet(); commit({ op: "mov", item }, id ? "Salvato" : "Aggiunto");
   };
   const del = $("#m-del");
   if (del) del.onclick = () => { if (del.dataset.armed) { closeSheet(); commit({ op: "delmov", id }, "Eliminato"); } else { del.dataset.armed = 1; del.textContent = "Tocca ancora per eliminare"; } };
+}
+
+function billVoce(tipo, casa, dal, al) {
+  const lab = !dal ? "" : dal.slice(8) === "01" && (!al || al.slice(0, 7) === dal.slice(0, 7)) ? `${MESI_L[+dal.slice(5, 7) - 1]} ${dal.slice(0, 4)}`
+    : dal.slice(8) === "01" && al && al === addDays(addMonths(al.slice(0, 8) + "01", 1), -1) ? `${MESI_L[+dal.slice(5, 7) - 1]} - ${MESI_L[+al.slice(5, 7) - 1]} ${al.slice(0, 4)}`
+    : `${dmy(dal)} - ${al ? dmy(al) : ""}`;
+  return `${{ luce: casa === "box1" ? "Luce box" : "Luce casa", gas: "Gas casa", internet: "Internet" }[tipo] || "Bolletta"}${lab ? ", " + lab : ""}`;
+}
+
+// ---------------------------------------------------------------- bollette da PDF (sola lettura: il PDF non viene salvato né inviato)
+function loadScript(src) { return new Promise((ok, ko) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = () => ko(new Error("non riesco a caricare " + src)); document.head.appendChild(e); }); }
+function pickPdf(casa) {
+  const i = document.createElement("input"); i.type = "file"; i.accept = "application/pdf,.pdf";
+  i.onchange = () => { if (i.files[0]) pdfBill(i.files[0], casa); };
+  i.click();
+}
+const normAddr = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+async function pdfBill(file, casaPref) {
+  if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") return toast("Scegli un file PDF");
+  toast("Leggo la bolletta…");
+  let r, testo;
+  try { await loadScript("bollette-pdf.js"); testo = await SpeseBollette.estraiTesto(file); r = SpeseBollette.leggiBolletta(testo); }
+  catch (e) { return toast(navigator.onLine || !S.pdfOk ? "Non riesco a leggere questo PDF" : "La prima lettura di un PDF richiede la rete"); }
+  S.pdfOk = true;
+  if (testo.replace(/\s/g, "").length < 50) return toast("Questo PDF è una scansione senza testo: inseriscila a mano");
+  const dup = r.fattura && M().find(m => m.fattura && m.fattura.toUpperCase() === r.fattura.toUpperCase());
+  if (dup) { closeSheet(); toast("Questa bolletta è già inserita"); return movForm(dup.id); }
+  // immobile: dall'indirizzo nella bolletta, altrimenti quello da cui sei partito
+  const T = normAddr(testo);
+  const casa = caseEntries().map(e => e[0]).find(k => k !== "altre" && caseAddr(k) && T.includes(normAddr(caseAddr(k)))) || (casaPref && casaPref !== "altre" ? casaPref : "casa1");
+  const tipo = r.tipo || "luce";
+  const last = M().filter(m => m.tipo === tipo && m.casa === casa && m.dal).sort((a, b) => b.dal.localeCompare(a.dal))[0];
+  const p = { tipo, casa, fornitore: r.fornitore || (last && last.fornitore), fattura: r.fattura, data: r.data, importo: r.importo, scadenza: r.scadenza,
+    dal: r.dal, al: r.al, consumo: r.consumo, unita: r.unita || (tipo === "luce" ? "kWh" : tipo === "gas" ? "Smc" : null), conto: last && last.conto,
+    voce: billVoce(tipo, casa, r.dal, r.al), categoria: (r.al || r.data || todayISO()).slice(0, 4),
+    note: r.note.join(" ") || null, _pdf: true, _avvisi: r.avvisi.concat(r.tipo ? [] : ["Non ho capito se è luce, gas o internet: scegli il tipo."]), _parziale: r.parziale };
+  Object.keys(p).forEach(k => { if (p[k] == null) delete p[k]; });
+  closeSheet(); movForm(null, p);
 }
 
 function newBill(tipo, casa) {
@@ -1386,6 +1427,7 @@ document.addEventListener("click", async e => {
   const ng = t.closest("[data-newgest]"); if (ng) return gestDefForm(ng.dataset.newgest);
   const dg = t.closest("[data-defgest]"); if (dg) { const g = G().find(x => x.id === dg.dataset.defgest); return g && gestDefForm(g.casa, g); }
   const xg = t.closest("[data-xlsgest]"); if (xg) { const g = G().find(x => x.id === xg.dataset.xlsgest); toast("Preparo l'Excel…"); return downloadBlob(await buildWorkbook(g), `${caseNome(g.casa)} ${g.nome}.xlsx`); }
+  const pb = t.closest("[data-pdfbill]"); if (pb) return pickPdf(pb.dataset.pdfbill);
   const nb = t.closest("[data-newbill]"); if (nb) { const [tp, cs] = nb.dataset.newbill.split("/"); return newBill(tp, cs); }
   const nm = t.closest("[data-newmov]"); if (nm) { const [cs, tp] = nm.dataset.newmov.split("/"); return movForm(null, { casa: cs || "casa1", tipo: tp || "casa", categoria: tp === "tari" ? todayISO().slice(0, 4) : undefined }); }
   if (t.closest("[data-newprom]")) return promForm();
@@ -1522,3 +1564,8 @@ addEventListener("resize", fitBadge); setTimeout(fitBadge, 800); setTimeout(fitB
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); S.installEvt = e; if (route().name === "impostazioni") render(); });
 window.addEventListener("appinstalled", () => { S.installEvt = null; toast("App installata"); if (route().name === "impostazioni") render(); });
 start();
+
+// on the computer: drop a bill PDF anywhere in the app
+addEventListener("dragover", e => { if (S.data && [...(e.dataTransfer.items || [])].some(i => i.kind === "file")) { e.preventDefault(); document.body.classList.add("dropping"); } });
+addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("dropping"); });
+addEventListener("drop", e => { document.body.classList.remove("dropping"); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (!f || !S.data) return; e.preventDefault(); pdfBill(f, route().name === "utenza" ? route().arg && route().arg.split("/")[1] : null); });

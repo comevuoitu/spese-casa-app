@@ -2,7 +2,7 @@
 
 **App address:** https://comevuoitu.github.io/spese-casa-app/
 
-Guide version: 1.10. It applies to app version 1.10 and to script version 1.7. Versione italiana: nell'app, Impostazioni, "Guida" (file `guida.txt`).
+Guide version: 2.0. It applies to app version 2.0 and to script version 1.7. Versione italiana: nell'app, Impostazioni, "Guida" (file `guida.txt`).
 
 This guide is written to be followed by a person or by an AI assistant helping a person. Each step says what to do, what you should see at the end, and what to do if that does not happen.
 
@@ -189,8 +189,23 @@ What happens then:
 - each deadline becomes an all-day event ("Scade: …") with reminders 7 days before and the day before at 9:00;
 - 30 days before there is a separate event ("Tra 30 giorni: …") at 9:00 (Google does not accept reminders more than 4 weeks ahead);
 - every night around 3:00 the script syncs the calendar: it adds new deadlines, moves changed ones and removes paid or done ones. Past events stay.
-- The list of deadlines is updated when the app saves something. After updating to app 1.10, opening it once is enough.
+- The list of deadlines is updated when the app saves something. After updating to app 1.10 or later, opening it once is enough.
 - To alert other people too: in the calendar settings use **Condividi con persone specifiche** (Share with specific people). Each person sets reminders on their own calendar, though.
+
+## Bills from PDF
+
+The app can fill in a bill from the supplier's PDF:
+
+1. Open **Casa** (Home), then **Luce**, **Gas** or **Internet** (electricity, gas, internet), and tap **Leggi da PDF** (Read from PDF). Or, in a new entry, tap **Compila da una bolletta PDF** (Fill in from a PDF bill). On a computer you can also drag the PDF onto the app window.
+2. Choose the PDF. The app reads amount, due date, period, consumption, invoice number and date, supplier and property (from the address on the bill).
+3. The form opens already filled in: check it and tap **Salva** (Save).
+
+Good to know:
+- The rules are written for **Sorgenia** bills (electricity and gas) and **Vodafone** (home internet). For other suppliers the reading is partial: complete it by hand.
+- If the bill says an earlier invoice is unpaid, the app shows it at the top of the form.
+- If the bill is already in the app (same invoice number), the app opens the existing one instead of creating a new one.
+- **Read only:** the PDF is read on your device and is not saved or sent anywhere. Keep your PDFs wherever you like.
+- Scanned PDFs (photos of paper) contain no text and cannot be read.
 
 ## Reporting a problem
 

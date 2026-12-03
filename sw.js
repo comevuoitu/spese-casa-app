@@ -1,7 +1,7 @@
 // Network first for the app's own files (so a new deploy shows up at once), cache as fallback offline.
 // Google requests are never cached.
 // other apps can live on the same domain (e.g. USERNAME.github.io/another-app/): only this app's caches are ever deleted
-const CACHE = "spese-v23";
+const CACHE = "spese-v24";
 const SHELL = ["./", "index.html", "styles.css", "art.js", "app.js", "lib/exceljs.min.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "Versioni.txt", "guida.txt", "guide.txt"];
 self.addEventListener("install", e => {
   // cache each file on its own: one missing file must not stop the app from installing
