@@ -10,7 +10,7 @@
 /* Spese di casa: PWA. Data live in Google Drive (dati.json) through a personal Apps Script; a Google Sheet copy is rebuilt after each change. */
 
 // ---------------------------------------------------------------- config & state
-const VERSION = "2.1";
+const VERSION = "2.2";
 const LS = { cfg: "spese.cfg", cache: "spese.cache" };
 const TEST = window.SPESE_TEST || null;
 // "Segnala un problema": the app author's Google Form, shown inside the app. Answers go to the author's sheet.
@@ -1119,7 +1119,7 @@ function rcPrezzo(v, tipo) {
 function rcSim(o, fino, maxMin) {
   const eff = 1 - o.perdite / 100; let soc = o.start, min = 0, eB = 0; const step = 0.25;
   while (soc < fino - 1e-9) {
-    const ds = Math.min(step, fino - soc), pv = o.pmax * (o.curva ? rcF(o.tipo, soc + ds / 2) : 1), p = Math.min(o.potenza, pv) * eff;
+    const ds = Math.min(step, fino - soc), pv = o.pmax * (o.curva ? Math.min(1, rcF(o.tipo, soc + ds / 2) * (o.m || 1)) : 1), p = Math.min(o.potenza, pv) * eff;
     if (!(p > 0)) break;
     const e = o.cap * ds / 100, dt = e / p * 60;
     if (maxMin != null && min + dt > maxMin) { const f = (maxMin - min) / dt; soc += ds * f; eB += e * f; min = maxMin; break; }
@@ -1127,18 +1127,35 @@ function rcSim(o, fino, maxMin) {
   }
   return { min, soc, eB, eG: eB / eff };
 }
+// taratura: se il veicolo ha il tempo DC 10→80% dichiarato, la curva DC viene scalata (fattore m) finché la simulazione
+// alla potenza massima del veicolo dà proprio quel tempo. Con m < 1 il picco dura meno (es. auto a 800 V con picchi brevi).
+function rcCalib(cap, pmax, perdite, t1080) {
+  if (!(cap > 0 && pmax > 0 && t1080 > 0)) return 1;
+  const time = m => rcSim({ cap, tipo: "DC", potenza: pmax, pmax, perdite, curva: true, start: 10, m }, 80).min;
+  let lo = 0.05, hi = 3;
+  if (time(hi) > t1080) return hi; if (time(lo) < t1080) return lo;
+  for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (time(mid) > t1080) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
 function rcOpts(v, p) {
   const cap = parseNum(String(v.batteria || "")) || 0, tipo = p.tipo === "DC" ? "DC" : "AC";
   const vmax = parseNum(String((tipo === "AC" ? v.maxAC : v.maxDC) || "")) || 0, potenza = parseNum(String(p.potenza)) || 0;
   const perd = p.perdite === "" || p.perdite == null ? (tipo === "AC" ? 10 : 6) : parseNum(String(p.perdite));
-  return { cap, tipo, potenza, pmax: vmax || potenza, vmax, perdite: Math.min(50, Math.max(0, perd || 0)), curva: p.curva !== false, start: Math.min(100, Math.max(0, +p.start || 0)) };
+  const o = { cap, tipo, potenza, pmax: vmax || potenza, vmax, perdite: Math.min(50, Math.max(0, perd || 0)), curva: p.curva !== false, start: Math.min(100, Math.max(0, +p.start || 0)), m: 1 };
+  const t1080 = parseNum(String(v.t1080 || "")) || 0;
+  if (tipo === "DC" && vmax && t1080) { o.m = rcCalib(cap, vmax, o.perdite, t1080); o.tarata = true; }
+  return o;
 }
 const durTxt = m => { const t = Math.round(m); return t < 60 ? `${t} min` : `${Math.floor(t / 60)} h ${pad(t % 60)} min`; };
 function rcView(v) {
   const p = rcLoad(v), pr = rcPrezzo(v, p.tipo === "DC" ? "DC" : "AC");
-  if (!parseNum(String(v.batteria || ""))) return `<div class="card">${emptyBox("luce", "Per usare il calcolatore serve la capacità utilizzabile della batteria.")}<button class="btn primary block" data-editveh="${esc(v.id)}" style="margin-top:10px">Inserisci i dati della batteria</button><div class="small" style="margin-top:8px">In Modifica veicolo: batteria utilizzabile (kWh) e, se le conosci, le potenze massime di ricarica AC e DC.</div></div>`;
+  if (!parseNum(String(v.batteria || ""))) return `<div class="card">${emptyBox("luce", "Per usare il calcolatore serve la capacità utilizzabile della batteria.")}<button class="btn primary block" data-battform="${esc(v.id)}" style="margin-top:10px">Inserisci i dati della batteria</button><div class="small" style="margin-top:8px">Batteria utilizzabile (kWh) e, se le conosci, le potenze massime di ricarica AC e DC e il tempo DC dal 10 all'80% dichiarato dal costruttore.</div></div>`;
   const num = (id, lab, val, u, extra = "") => `<label>${lab}<span class="inu"><input id="rc-${id}" inputmode="decimal" value="${esc(val)}"${extra}><span>${u}</span></span></label>`;
+  const bn = x => parseNum(String(x || "")), cap = bn(v.batteria);
+  const batt = [`Batteria ${nf(cap, 1)} kWh`, bn(v.maxAC) && `AC ${nf(bn(v.maxAC), 1)} kW`, bn(v.maxDC) && `DC ${nf(bn(v.maxDC), 0)} kW`, bn(v.t1080) && `10→80% in ${nf(bn(v.t1080), 0)} min`].filter(Boolean).join(" · ");
+  const strano = cap > 200 ? `<div class="pdfnote" style="margin-top:8px"><b>${nf(cap, 1)} kWh sembra troppo: le auto hanno di solito tra 20 e 120 kWh. Forse la virgola non è stata presa (es. 705 invece di 70,5).</b></div>` : "";
   return `<div class="rc" data-rcv="${esc(v.id)}">
+    <div class="card battrow"><div><div class="t1">Dati della batteria</div><div class="small">${esc(batt)}</div>${strano}</div><button class="btn" data-battform="${esc(v.id)}">Modifica</button></div>
     <div class="card"><div class="form">
       <label>Tipo di ricarica<select id="rc-tipo">${opt([["AC", "AC, wallbox o colonnina"], ["DC", "DC, colonnina rapida"]], p.tipo)}</select></label>
       ${num("potenza", "Potenza della colonnina", p.potenza, "kW")}
@@ -1164,7 +1181,7 @@ function rcUpdate() {
   const pr = rcPrezzo(v, p.tipo); g("prezzo").placeholder = pr ? nf(pr.p, 3).replace(/^(\d+)$/, "$1,000") : "0,000";
   const o = rcOpts(v, p), prezzo = parseNum(String(p.prezzo)) || (pr && pr.p) || 0;
   const lim = o.vmax && o.vmax < o.potenza ? `Il veicolo accetta al massimo ${nf(o.vmax, 1)} kW in ${o.tipo}: la colonnina non viene sfruttata tutta. ` : !o.vmax ? `Potenza massima ${o.tipo} del veicolo non indicata: uso quella della colonnina. ` : "";
-  g("info").textContent = `Batteria ${nf(o.cap, 1)} kWh. ${lim}${p.prezzo ? "" : pr ? `Prezzo: ${pr.da}.` : "Scrivi il prezzo per vedere il costo."}`;
+  g("info").textContent = `${o.tarata ? "Curva DC tarata sul tempo 10→80% dichiarato. " : o.tipo === "DC" && o.curva ? "Curva DC generica: per tararla inserisci il tempo 10→80% nei dati della batteria. " : ""}${lim}${p.prezzo ? "" : pr ? `Prezzo: ${pr.da}.` : "Scrivi il prezzo per vedere il costo."}`;
   const box = (k, val) => `<div><span>${k}</span><b class="num">${val}</b></div>`;
   const costo = eG => prezzo ? eur(eG * prezzo) : "–";
   const t = Math.min(100, Math.max(0, +p.target || 0));
@@ -1179,7 +1196,7 @@ function rcUpdate() {
     <div class="rcgrid">${box("In batteria", nf(r2.eB, 1) + " kWh")}${box("Dalla rete", nf(r2.eG, 1) + " kWh")}${box("Costo stimato", costo(r2.eG))}${box("Aggiunti", "+" + nf(r2.soc - o.start, 0) + "%")}</div>${r2.soc >= 99.9 && r2.min < mins - 1 ? `<div class="small">Arriva al 100% in ${durTxt(r2.min)}.</div>` : ""}`;
   // grafico: potenza in base alla carica
   const W = CW(), H = CH(130), L = 34, B = 20, pts = [], pM = Math.max(o.potenza, 1);
-  for (let s2 = 0; s2 <= 100; s2 += 1) pts.push([s2, Math.min(o.potenza, o.pmax * (o.curva ? rcF(o.tipo, s2) : 1))]);
+  for (let s2 = 0; s2 <= 100; s2 += 1) pts.push([s2, Math.min(o.potenza, o.pmax * (o.curva ? Math.min(1, rcF(o.tipo, s2) * (o.m || 1)) : 1))]);
   const X = s2 => L + (W - L - 6) * s2 / 100, Y = q => 6 + (H - 6) * (1 - q / (pM * 1.1));
   const path = pts.map(([a, b], i) => `${i ? "L" : "M"}${X(a).toFixed(1)} ${Y(b).toFixed(1)}`).join("");
   const s1 = o.start, s3 = t > o.start ? t : r2.soc, area = pts.filter(([a]) => a >= s1 && a <= s3);
@@ -1191,6 +1208,20 @@ function rcUpdate() {
     <path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
     ${[0, 20, 40, 60, 80, 100].map(q => `<text x="${X(q)}" y="${H + 14}" text-anchor="${q === 0 ? "start" : q === 100 ? "end" : "middle"}">${q}%</text>`).join("")}
   </svg><div class="small" style="padding:0 6px 6px">Potenza di ricarica (kW) in base alla carica; in colore la parte del calcolo "Quanto tempo serve"</div></div>`;
+}
+function battForm(vid) {
+  const v = VH(vid); if (!v) return;
+  const f = (k, lab, u, ph) => `<label class="full">${lab}<span class="inu"><input id="b-${k}" inputmode="decimal" autocomplete="off" value="${esc(inNum(v[k] ?? null))}" placeholder="${ph}"><span>${u}</span></span></label>`;
+  openSheet(`<h2>Dati della batteria</h2><form class="form" id="bf">
+    <div class="small full">Li trovi sul libretto, sul sito del costruttore o su siti come ev-database.org. Per i decimali puoi usare la virgola o il punto.</div>
+    ${f("batteria", "Capacità utilizzabile (netta)", "kWh", "es. 70,5")}${f("maxAC", "Ricarica AC massima del veicolo", "kW", "es. 11")}
+    ${f("maxDC", "Ricarica DC massima del veicolo", "kW", "es. 100")}${f("t1080", "Tempo DC dal 10 all'80% dichiarato", "min", "es. 35")}
+    <div class="actions full"><button type="button" class="btn" data-close>Annulla</button><button class="btn primary">Salva</button></div></form>`);
+  $("#bf").onsubmit = e => { e.preventDefault(); const it = Object.assign({}, v); let bad = "";
+    [["batteria", 5, 250], ["maxAC", 1, 50], ["maxDC", 10, 500], ["t1080", 5, 120]].forEach(([k, lo, hi]) => { const raw = $("#b-" + k).value.trim(); const n = parseNum(raw);
+      if (raw === "") delete it[k]; else if (n == null || isNaN(n)) bad = "Controlla i numeri"; else if (n < lo || n > hi) bad = `Il valore ${raw} sembra fuori misura: controlla la virgola`; else it[k] = n; });
+    if (bad) return toast(bad);
+    closeSheet(); commit({ op: "gveh", item: it }, "Dati della batteria salvati"); };
 }
 addEventListener("input", e => { if (e.target.closest && e.target.closest(".rc[data-rcv]")) rcUpdate(); });
 addEventListener("change", e => { if (e.target.closest && e.target.closest(".rc[data-rcv]")) rcUpdate(); });
@@ -1241,7 +1272,7 @@ const GK = {
 };
 const VF = [["name", "Nome", "x"], ["type", "Tipo", "s", ["Auto", "Moto"]], ["plate", "Targa", "x"], ["intestatario", "Intestatario", "x"], ["marca", "Marca", "x"], ["modello", "Modello", "x"],
   ["vista", "Nella scheda mostra", "s", ["Foto", "Disegno"]], ["forma", "Forma del disegno", "s", FORME], ["col1", "Colore principale", "col"], ["col2", "Colore secondario (tetto o telaio)", "col"],
-  ["immatricolazione", "Immatricolazione", "date"], ["acquisto", "Acquisto", "date"], ["carburante", "Carburante", "s", ["Benzina", "Diesel", "Elettrico"]], ["batteria", "Batteria utilizzabile (kWh, solo elettriche)", "n"], ["maxAC", "Ricarica AC massima del veicolo (kW)", "n"], ["maxDC", "Ricarica DC massima del veicolo (kW)", "n"], ["km", "Km attuali", "n"], ["telaio", "Numero di telaio", "x"],
+  ["immatricolazione", "Immatricolazione", "date"], ["acquisto", "Acquisto", "date"], ["carburante", "Carburante", "s", ["Benzina", "Diesel", "Elettrico"]], ["batteria", "Batteria utilizzabile (kWh, solo elettriche)", "n"], ["maxAC", "Ricarica AC massima del veicolo (kW)", "n"], ["maxDC", "Ricarica DC massima del veicolo (kW)", "n"], ["t1080", "Tempo DC dal 10 all'80% dichiarato (minuti)", "n"], ["km", "Km attuali", "n"], ["telaio", "Numero di telaio", "x"],
   ["antStd", "Gomme anteriori (standard)", "x"], ["antAlt", "Gomme anteriori (alternativa)", "x"], ["postStd", "Gomme posteriori (standard)", "x"], ["postAlt", "Gomme posteriori (alternativa)", "x"],
   ["asi", "Iscritto ASI", "b"], ["crs", "CRS n°", "x"], ["asiData", "Data iscrizione ASI", "date"], ["storico", "Non più in uso (storico)", "b"], ["dismissione", "Data di dismissione", "date"]];
 const PF = [["titolare", "Titolare", "xf"], ["numero", "Numero patente", "x"], ["catA", "Categoria A (moto)", "b"], ["catB", "Categoria B (auto)", "b"],
@@ -1354,6 +1385,7 @@ function garageClick(t, e) {
   const fd = t.closest("[data-fotodel]"); if (fd) { if (fd.dataset.armed) { const o = Object.assign({}, VH(fd.dataset.fotodel)); ["foto", "fotoTipo", "fotoDir"].forEach(k => delete o[k]); o.vista = "Disegno"; closeSheet(); commit({ op: "gveh", item: o }, "Foto tolta"); } else { fd.dataset.armed = 1; fd.textContent = "Tocca ancora per togliere la foto"; } return null; }
   if (t.closest("[data-gimpfoto]")) { closeSheet(); doImportGarage(S.gimp, true); return null; }
   if (t.closest("[data-gimpall]")) { closeSheet(); doImportGarage(S.gimp, false); return null; }
+  const bfm = t.closest("[data-battform]"); if (bfm) return battForm(bfm.dataset.battform) || null;
   const ev = t.closest("[data-editveh]"); if (ev) return gVehForm(ev.dataset.editveh) || null;
   if (t.closest("[data-kmadd]")) return kmForm(cur()) || null;
   return undefined;

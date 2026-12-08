@@ -338,3 +338,5 @@ body.dropping::after { content: "Rilascia qui la bolletta PDF"; position: fixed;
 .rcbat { position: relative; height: 44px; border: 3px solid var(--muted); border-radius: 12px; padding: 3px; overflow: hidden; }
 .rcbat > div { height: 100%; background: linear-gradient(165deg, #9adb67, #54a82e); border-radius: 7px; transition: width .25s; }
 .rcbat span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; font-size: 18px; color: var(--ink); text-shadow: 0 0 6px var(--surface); }
+.rc .battrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.rc .battrow .t1 { font-weight: 700; }

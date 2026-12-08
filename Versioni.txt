@@ -2,6 +2,12 @@ SPESE DI CASA - STORICO DELLE VERSIONI
 
 Accanto a ogni versione è indicato se va aggiornato anche lo script su Google (Code.gs).
 
+2.2 (08/12/2026)
+- Calcolatore di ricarica: in cima c'è il riquadro "Dati della batteria" con il pulsante Modifica, per cambiarli in ogni momento senza passare da Modifica veicolo.
+- Nuovo dato del veicolo: tempo DC dal 10 all'80% dichiarato dal costruttore. Se c'è, la curva di ricarica DC viene tarata su quell'auto (utile per le auto con picchi di potenza brevi).
+- Controllo dei valori: un numero fuori misura (per esempio 705 kWh invece di 70,5) non viene salvato e, se già presente, viene segnalato.
+- Script Google: non serve aggiornarlo (resta la versione 1.7).
+
 2.1 (08/12/2026)
 - Calcolatore di ricarica nella scheda di ogni auto elettrica (Veicoli, auto, "Calcolatore"): quanto tempo serve per arrivare a una certa carica, oppure quanto carichi in un certo tempo, con kWh in batteria e dalla rete, costo stimato e ora di fine.
 - Curva di ricarica realistica: la potenza cala avvicinandosi al 100% (in DC già dopo il 50%), e non supera la potenza massima che il veicolo accetta in AC o DC.
