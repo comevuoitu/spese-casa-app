@@ -319,3 +319,22 @@ button.vart { border: 0; padding: 0; cursor: pointer; font: inherit; color: inhe
 .btnrow { gap: 10px; margin: 4px 0 12px; }
 .btnrow .btn { width: 100%; }
 body.dropping::after { content: "Rilascia qui la bolletta PDF"; position: fixed; inset: 12px; border: 3px dashed var(--accent); border-radius: 20px; display: grid; place-items: center; font: 600 20px var(--font, inherit); color: var(--accent); background: color-mix(in srgb, var(--bg) 85%, transparent); z-index: 999; pointer-events: none; }
+
+/* calcolatore di ricarica */
+.inu { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); overflow: hidden; }
+.form .inu input { border: 0; border-radius: 0; background: transparent; box-shadow: none; min-width: 0; flex: 1; outline: none; }
+.inu span { padding: 0 12px; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.inu:focus-within { outline: 3px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.rc .card { background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow); padding: 14px; }
+.rc #rc-chart { margin-top: 14px; }
+.rcout { margin-top: 12px; }
+.rc .sec-h { margin-top: 18px; }
+.rcbig { font-size: 32px; font-weight: 800; color: var(--accent); letter-spacing: -0.02em; }
+.rcgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.rcgrid > div { background: var(--neutral-soft); border-radius: 12px; padding: 8px 10px; }
+.rcgrid span { display: block; font-size: 12px; color: var(--muted); }
+.rcgrid b { font-size: 16px; }
+@media (min-width: 1000px) { .rcgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.rcbat { position: relative; height: 44px; border: 3px solid var(--muted); border-radius: 12px; padding: 3px; overflow: hidden; }
+.rcbat > div { height: 100%; background: linear-gradient(165deg, #9adb67, #54a82e); border-radius: 7px; transition: width .25s; }
+.rcbat span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; font-size: 18px; color: var(--ink); text-shadow: 0 0 6px var(--surface); }

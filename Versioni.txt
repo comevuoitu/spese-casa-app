@@ -2,6 +2,13 @@ SPESE DI CASA - STORICO DELLE VERSIONI
 
 Accanto a ogni versione è indicato se va aggiornato anche lo script su Google (Code.gs).
 
+2.1 (08/12/2026)
+- Calcolatore di ricarica nella scheda di ogni auto elettrica (Veicoli, auto, "Calcolatore"): quanto tempo serve per arrivare a una certa carica, oppure quanto carichi in un certo tempo, con kWh in batteria e dalla rete, costo stimato e ora di fine.
+- Curva di ricarica realistica: la potenza cala avvicinandosi al 100% (in DC già dopo il 50%), e non supera la potenza massima che il veicolo accetta in AC o DC.
+- Prezzo proposto in automatico: media delle tue ricariche dell'ultimo anno dello stesso tipo, oppure il costo medio della luce di casa.
+- Nei dati del veicolo: batteria utilizzabile (kWh) e potenze massime di ricarica AC e DC.
+- Script Google: non serve aggiornarlo (resta la versione 1.7).
+
 2.0 (03/12/2026)
 Un passo grande: insieme alle versioni da 1.9 a 1.11 (uso comodo dal computer, avvisi delle scadenze nel calendario, segnalazioni, domande da chiedere modificabili), ora l'app legge anche le bollette in PDF.
 - Bollette da PDF: in Casa, Luce, Gas o Internet tocca "Leggi da PDF" (oppure "Compila da una bolletta PDF" in un nuovo movimento; sul computer puoi anche trascinare il PDF sull'app). L'app legge importo, scadenza, periodo, consumo, numero e data della fattura e compila il modulo: controlli e salvi.

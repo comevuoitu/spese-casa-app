@@ -2,7 +2,7 @@
 
 **App address:** https://comevuoitu.github.io/spese-casa-app/
 
-Guide version: 2.0. It applies to app version 2.0 and to script version 1.7. Versione italiana: nell'app, Impostazioni, "Guida" (file `guida.txt`).
+Guide version: 2.1. It applies to app version 2.1 and to script version 1.7. Versione italiana: nell'app, Impostazioni, "Guida" (file `guida.txt`).
 
 This guide is written to be followed by a person or by an AI assistant helping a person. Each step says what to do, what you should see at the end, and what to do if that does not happen.
 
@@ -206,6 +206,16 @@ Good to know:
 - If the bill is already in the app (same invoice number), the app opens the existing one instead of creating a new one.
 - **Read only:** the PDF is read on your device and is not saved or sent anywhere. Keep your PDFs wherever you like.
 - Scanned PDFs (photos of paper) contain no text and cannot be read.
+
+## Charging calculator (electric cars)
+
+In the page of an electric car (Veicoli, then the car) there is a **Calcolatore** (Calculator) section. The first time, in **Modifica veicolo** (Edit vehicle) enter the usable battery capacity (kWh) and, if you know them, the maximum AC and DC charging powers.
+
+- **Quanto tempo serve** (How long it takes): starting and target charge; you get the time, the end time if you plug in now, the kWh and the cost.
+- **Quanto carico in un certo tempo** (How much in a given time): hours and minutes; you get the final charge, the kWh and the cost.
+- With **Curva di ricarica realistica** (Realistic charging curve) the power drops towards 100% (in DC after about 50%), as it really does. The chart shows the curve used.
+- The suggested price is the average of your charges in the last year (AC or DC) or, for AC, the average cost of your home electricity. You can type a different one.
+- It is an estimate: the real curve changes from car to car and with temperature.
 
 ## Reporting a problem
 

@@ -2,7 +2,7 @@
 
 **Indirizzo dell'app:** https://comevuoitu.github.io/spese-casa-app/
 
-Versione della guida: 2.0. Vale per l'app 2.0 e per lo script 1.7. English version: in the app, Impostazioni, "Guida", then "English" (file `guide.txt`).
+Versione della guida: 2.1. Vale per l'app 2.1 e per lo script 1.7. English version: in the app, Impostazioni, "Guida", then "English" (file `guide.txt`).
 
 Questa guida è scritta per essere seguita da una persona oppure da un assistente AI che aiuta una persona. Ogni passaggio dice cosa fare, cosa si deve vedere alla fine e cosa fare se non succede. I nomi dei pulsanti sono scritti come compaiono sullo schermo, in italiano e, tra parentesi, in inglese, perché Google può mostrare l'una o l'altra lingua.
 
@@ -202,6 +202,16 @@ Cose utili da sapere:
 - Se la bolletta è già inserita (stesso numero di fattura), l'app apre quella esistente invece di crearne una nuova.
 - **Sola lettura:** il PDF viene letto sul tuo dispositivo e non viene salvato né inviato da nessuna parte. Archivia i PDF dove preferisci.
 - I PDF fatti da una scansione (foto della carta) non contengono testo e non si possono leggere.
+
+## Calcolatore di ricarica (auto elettriche)
+
+Nella scheda di un'auto elettrica (Veicoli, poi l'auto) c'è la sezione **Calcolatore**. La prima volta inserisci in **Modifica veicolo** la batteria utilizzabile (kWh) e, se le conosci, le potenze massime di ricarica AC e DC.
+
+- **Quanto tempo serve:** carica di partenza e carica da raggiungere; ottieni il tempo, l'ora di fine se attacchi adesso, i kWh e il costo.
+- **Quanto carico in un certo tempo:** ore e minuti; ottieni la carica finale, i kWh e il costo.
+- Con **Curva di ricarica realistica** la potenza cala verso il 100% (in DC dopo il 50% circa), come succede davvero. Il grafico mostra la curva usata.
+- Il prezzo proposto è la media delle tue ricariche dell'ultimo anno (AC o DC) oppure, per l'AC, il costo medio della luce di casa. Puoi scriverne uno diverso.
+- È una stima: la curva vera cambia da auto ad auto e con la temperatura.
 
 ## Segnalare un problema
 

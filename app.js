@@ -10,7 +10,7 @@
 /* Spese di casa: PWA. Data live in Google Drive (dati.json) through a personal Apps Script; a Google Sheet copy is rebuilt after each change. */
 
 // ---------------------------------------------------------------- config & state
-const VERSION = "2.0";
+const VERSION = "2.1";
 const LS = { cfg: "spese.cfg", cache: "spese.cache" };
 const TEST = window.SPESE_TEST || null;
 // "Segnala un problema": the app author's Google Form, shown inside the app. Answers go to the author's sheet.
@@ -356,6 +356,7 @@ function render() {
   document.querySelectorAll(".tabs a").forEach(a => { if (a.dataset.tab === (out.tab || r.name)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   const late = openItems(m => stato(m).late).length + openVehDl().filter(d => dlState(d).late).length; const dot = $("#latedot"); dot.textContent = late; dot.hidden = !late;
   setBadge();
+  if ($(".rc[data-rcv]")) rcUpdate();
   setSync(S.sync);
 }
 
@@ -1043,7 +1044,8 @@ ROUTES.veicolo = arg => {
   const [id, tabArg] = arg.split("/"); const v = VH(id); if (!v) return ROUTES.veicoli();
   const tab = tabArg || "scadenze"; const y = todayISO().slice(0, 4);
   const el = v.carburante === "Elettrico";
-  const seg = `<div class="seg" role="group">${VTABS.map(([k, l]) => `<button aria-pressed="${k === tab}" data-go="#veicolo/${encodeURIComponent(v.id)}/${k}">${k === "rifornimenti" ? (el ? "Ricariche" : "Rifornimenti") : l}</button>`).join("")}</div>`;
+  const tabs = el ? VTABS.slice(0, 2).concat([["ricarica", "Calcolatore"]], VTABS.slice(2)) : VTABS;
+  const seg = `<div class="seg" role="group">${tabs.map(([k, l]) => `<button aria-pressed="${k === tab}" data-go="#veicolo/${encodeURIComponent(v.id)}/${k}">${k === "rifornimenti" ? (el ? "Ricariche" : "Rifornimenti") : l}</button>`).join("")}</div>`;
   let body = "";
   if (tab === "scadenze") {
     const all = [...GI(v.id, "deadline"), ...autoDeadlines().filter(d => d.vid === v.id)].sort((a, b) => a.done - b.done || a.date.localeCompare(b.date));
@@ -1078,6 +1080,8 @@ ROUTES.veicolo = arg => {
       <button class="btn primary block" data-kmadd>${IC.plus} Lettura dei km di questo mese</button>
       <div class="tblwrap"><table><thead><tr><th>Anno</th>${MESI.map(m => `<th class="n">${m}</th>`).join("")}</tr></thead><tbody>${Y.map(yy => `<tr><td><b>${yy}</b></td>${MESI.map((_, i) => `<td class="n">${R[yy * 12 + i] ? nf(R[yy * 12 + i]) : ""}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="13" class="small">Nessuna lettura.</td></tr>`}</tbody></table></div>
       <div class="small">Km percorsi per anno: dall'ultima lettura dell'anno precedente all'ultima dell'anno.</div>`;
+  } else if (tab === "ricarica" && el) {
+    body = rcView(v);
   } else if (tab === "note") {
     const a = GI(v.id, "note").sort((x, z) => (z.date || "").localeCompare(x.date || ""));
     body = `<button class="btn primary block" data-gadd="note">${IC.plus} Nuova nota</button>${a.length ? `<div class="list">${a.map(i => `<div class="item" role="button" tabindex="0" data-gedit="${esc(i.id)}" style="grid-template-columns:auto 1fr">${calBox(i.date)}<div class="t2" style="color:var(--ink);white-space:pre-wrap">${esc(i.text)}</div></div>`).join("")}</div>` : emptyBox("ask", "Nessuna nota.")}`;
@@ -1090,6 +1094,107 @@ ROUTES.veicolo = arg => {
       <div style="margin-top:8px"><span class="pill acc">${eur(vSpent(v.id, y))} nel ${y}</span></div></div></div>
     ${seg}${body}` };
 };
+// ---------------------------------------------------------------- calcolatore di ricarica (veicoli elettrici)
+// Stima energia, tempo e costo di una ricarica. La potenza scende avvicinandosi al 100%:
+// la potenza reale è il minimo tra quella della colonnina, quella massima del veicolo e la curva del veicolo.
+// Curva indicativa (frazione della potenza massima del veicolo in base alla carica):
+// DC: piena fino al 50%, poi scende al 45% a 80% e al 12% a 100%; AC: piena fino al 90%, poi scende al 40% a 100%.
+const RC_CURVE = { DC: [[0, 1], [50, 1], [80, 0.45], [100, 0.12]], AC: [[0, 1], [90, 1], [100, 0.4]] };
+const rcF = (tipo, soc) => { const c = RC_CURVE[tipo]; for (let i = 1; i < c.length; i++) if (soc <= c[i][0]) { const [x0, y0] = c[i - 1], [x1, y1] = c[i]; return y0 + (y1 - y0) * (soc - x0) / (x1 - x0); } return c[c.length - 1][1]; };
+const rcKey = vid => "spese.ricarica." + vid;
+function rcLoad(v) {
+  let p = {}; try { p = JSON.parse(localStorage.getItem(rcKey(v.id)) || "{}"); } catch (e) {}
+  return Object.assign({ tipo: "AC", potenza: 11, perdite: "", curva: true, start: 20, target: 80, ore: 1, min: 0, prezzo: "" }, p);
+}
+function rcSave(vid, p) { try { localStorage.setItem(rcKey(vid), JSON.stringify(p)); } catch (e) {} }
+// prezzo di partenza: media €/kWh delle ricariche di quel tipo (AC o DC) del veicolo nell'ultimo anno; per AC, se mancano, la luce di casa
+function rcPrezzo(v, tipo) {
+  const r = GI(v.id, "fuel").filter(x => x.energia > 0 && x.total > 0 && daysTo(x.date) > -365);
+  const t = r.filter(x => x.corrente === tipo), use = t.length ? t : tipo === "AC" ? [] : r;
+  if (use.length) return { p: sum(use, x => x.total) / sum(use, x => x.energia), da: `media delle tue ricariche ${t.length ? tipo : ""} dell'ultimo anno`.replace("  ", " ") };
+  const u = unitStats("luce", "casa1"); if (tipo === "AC" && u && u.avg12) return { p: u.avg12, da: "costo medio della luce di casa, bolletta intera" };
+  return null;
+}
+// simulazione a passi di 0,25%: restituisce minuti, kWh in batteria e dalla rete fino al target o al tempo massimo
+function rcSim(o, fino, maxMin) {
+  const eff = 1 - o.perdite / 100; let soc = o.start, min = 0, eB = 0; const step = 0.25;
+  while (soc < fino - 1e-9) {
+    const ds = Math.min(step, fino - soc), pv = o.pmax * (o.curva ? rcF(o.tipo, soc + ds / 2) : 1), p = Math.min(o.potenza, pv) * eff;
+    if (!(p > 0)) break;
+    const e = o.cap * ds / 100, dt = e / p * 60;
+    if (maxMin != null && min + dt > maxMin) { const f = (maxMin - min) / dt; soc += ds * f; eB += e * f; min = maxMin; break; }
+    soc += ds; eB += e; min += dt;
+  }
+  return { min, soc, eB, eG: eB / eff };
+}
+function rcOpts(v, p) {
+  const cap = parseNum(String(v.batteria || "")) || 0, tipo = p.tipo === "DC" ? "DC" : "AC";
+  const vmax = parseNum(String((tipo === "AC" ? v.maxAC : v.maxDC) || "")) || 0, potenza = parseNum(String(p.potenza)) || 0;
+  const perd = p.perdite === "" || p.perdite == null ? (tipo === "AC" ? 10 : 6) : parseNum(String(p.perdite));
+  return { cap, tipo, potenza, pmax: vmax || potenza, vmax, perdite: Math.min(50, Math.max(0, perd || 0)), curva: p.curva !== false, start: Math.min(100, Math.max(0, +p.start || 0)) };
+}
+const durTxt = m => { const t = Math.round(m); return t < 60 ? `${t} min` : `${Math.floor(t / 60)} h ${pad(t % 60)} min`; };
+function rcView(v) {
+  const p = rcLoad(v), pr = rcPrezzo(v, p.tipo === "DC" ? "DC" : "AC");
+  if (!parseNum(String(v.batteria || ""))) return `<div class="card">${emptyBox("luce", "Per usare il calcolatore serve la capacità utilizzabile della batteria.")}<button class="btn primary block" data-editveh="${esc(v.id)}" style="margin-top:10px">Inserisci i dati della batteria</button><div class="small" style="margin-top:8px">In Modifica veicolo: batteria utilizzabile (kWh) e, se le conosci, le potenze massime di ricarica AC e DC.</div></div>`;
+  const num = (id, lab, val, u, extra = "") => `<label>${lab}<span class="inu"><input id="rc-${id}" inputmode="decimal" value="${esc(val)}"${extra}><span>${u}</span></span></label>`;
+  return `<div class="rc" data-rcv="${esc(v.id)}">
+    <div class="card"><div class="form">
+      <label>Tipo di ricarica<select id="rc-tipo">${opt([["AC", "AC, wallbox o colonnina"], ["DC", "DC, colonnina rapida"]], p.tipo)}</select></label>
+      ${num("potenza", "Potenza della colonnina", p.potenza, "kW")}
+      ${num("perdite", "Perdite", p.perdite, "%", ` placeholder="${p.tipo === "DC" ? 6 : 10}"`)}
+      ${num("prezzo", "Prezzo", p.prezzo, "€/kWh", ` placeholder="${pr ? nf(pr.p, 3) : "0,000"}"`)}
+      <label class="full check"><input type="checkbox" id="rc-curva"${p.curva !== false ? " checked" : ""}> Curva di ricarica realistica (rallenta verso il 100%)</label>
+      <div class="small full" id="rc-info"></div>
+    </div></div>
+    <div class="sec-h"><h2>Quanto tempo serve</h2></div>
+    <div class="card"><div class="form">${num("start", "Carica di partenza", p.start, "%")}${num("target", "Carica da raggiungere", p.target, "%")}</div><div id="rc-out1" class="rcout"></div></div>
+    <div class="sec-h"><h2>Quanto carico in un certo tempo</h2></div>
+    <div class="card"><div class="form">${num("ore", "Ore", p.ore, "h")}${num("min", "Minuti", p.min, "min")}</div><div id="rc-out2" class="rcout"></div></div>
+    <div id="rc-chart"></div>
+    <div class="small" style="margin:10px 4px">Stima indicativa: la curva vera dipende dall'auto, dalla temperatura della batteria e dalla colonnina. La carica di partenza vale per entrambi i calcoli. Le impostazioni restano su questo dispositivo.</div>
+  </div>`;
+}
+function rcUpdate() {
+  const root = $(".rc[data-rcv]"); if (!root) return;
+  const v = VH(root.dataset.rcv); if (!v) return;
+  const g = id => $("#rc-" + id), p = { tipo: g("tipo").value, potenza: g("potenza").value, perdite: g("perdite").value, prezzo: g("prezzo").value, curva: g("curva").checked, start: g("start").value, target: g("target").value, ore: g("ore").value, min: g("min").value };
+  rcSave(v.id, p);
+  g("perdite").placeholder = p.tipo === "DC" ? 6 : 10;
+  const pr = rcPrezzo(v, p.tipo); g("prezzo").placeholder = pr ? nf(pr.p, 3).replace(/^(\d+)$/, "$1,000") : "0,000";
+  const o = rcOpts(v, p), prezzo = parseNum(String(p.prezzo)) || (pr && pr.p) || 0;
+  const lim = o.vmax && o.vmax < o.potenza ? `Il veicolo accetta al massimo ${nf(o.vmax, 1)} kW in ${o.tipo}: la colonnina non viene sfruttata tutta. ` : !o.vmax ? `Potenza massima ${o.tipo} del veicolo non indicata: uso quella della colonnina. ` : "";
+  g("info").textContent = `Batteria ${nf(o.cap, 1)} kWh. ${lim}${p.prezzo ? "" : pr ? `Prezzo: ${pr.da}.` : "Scrivi il prezzo per vedere il costo."}`;
+  const box = (k, val) => `<div><span>${k}</span><b class="num">${val}</b></div>`;
+  const costo = eG => prezzo ? eur(eG * prezzo) : "–";
+  const t = Math.min(100, Math.max(0, +p.target || 0));
+  if (!(o.potenza > 0)) { g("out1").innerHTML = g("out2").innerHTML = `<div class="small">Scrivi la potenza della colonnina.</div>`; g("chart").innerHTML = ""; return; }
+  if (t <= o.start) g("out1").innerHTML = `<div class="small">La carica da raggiungere deve essere più alta di quella di partenza.</div>`;
+  else { const r = rcSim(o, t), fine = new Date(Date.now() + r.min * 60000);
+    g("out1").innerHTML = `<div class="rcbig num">${durTxt(r.min)}</div><div class="small">Se attacchi adesso, finisce verso le ${pad(fine.getHours())}:${pad(fine.getMinutes())}${fine.getDate() !== new Date().getDate() ? " di domani" : ""}.</div>
+      <div class="rcgrid">${box("In batteria", nf(r.eB, 1) + " kWh")}${box("Dalla rete", nf(r.eG, 1) + " kWh")}${box("Costo stimato", costo(r.eG))}${box("Potenza media", nf(r.eG / (r.min / 60), 1) + " kW")}</div>`; }
+  const mins = (Math.max(0, +p.ore || 0)) * 60 + Math.min(59, Math.max(0, +p.min || 0));
+  const r2 = rcSim(o, 100, mins);
+  g("out2").innerHTML = `<div class="rcbat" role="img" aria-label="Carica finale ${nf(r2.soc, 0)}%"><div style="width:${r2.soc}%"></div><span class="num">${nf(o.start, 0)}% → ${nf(r2.soc, 0)}%</span></div>
+    <div class="rcgrid">${box("In batteria", nf(r2.eB, 1) + " kWh")}${box("Dalla rete", nf(r2.eG, 1) + " kWh")}${box("Costo stimato", costo(r2.eG))}${box("Aggiunti", "+" + nf(r2.soc - o.start, 0) + "%")}</div>${r2.soc >= 99.9 && r2.min < mins - 1 ? `<div class="small">Arriva al 100% in ${durTxt(r2.min)}.</div>` : ""}`;
+  // grafico: potenza in base alla carica
+  const W = CW(), H = CH(130), L = 34, B = 20, pts = [], pM = Math.max(o.potenza, 1);
+  for (let s2 = 0; s2 <= 100; s2 += 1) pts.push([s2, Math.min(o.potenza, o.pmax * (o.curva ? rcF(o.tipo, s2) : 1))]);
+  const X = s2 => L + (W - L - 6) * s2 / 100, Y = q => 6 + (H - 6) * (1 - q / (pM * 1.1));
+  const path = pts.map(([a, b], i) => `${i ? "L" : "M"}${X(a).toFixed(1)} ${Y(b).toFixed(1)}`).join("");
+  const s1 = o.start, s3 = t > o.start ? t : r2.soc, area = pts.filter(([a]) => a >= s1 && a <= s3);
+  const areaP = area.length ? `M${X(area[0][0])} ${Y(0)}` + area.map(([a, b]) => `L${X(a).toFixed(1)} ${Y(b).toFixed(1)}`).join("") + `L${X(area[area.length - 1][0])} ${Y(0)}Z` : "";
+  g("chart").innerHTML = `<div class="chart"><svg viewBox="0 0 ${W} ${H + B}">
+    <line x1="${L}" x2="${W - 6}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/>
+    ${[0, pM / 2, pM].map(q => `<text x="${L - 4}" y="${Y(q) + 4}" text-anchor="end">${nf(q, 0)}</text>`).join("")}
+    ${areaP ? `<path d="${areaP}" fill="color-mix(in srgb, var(--accent) 22%, transparent)"/>` : ""}
+    <path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+    ${[0, 20, 40, 60, 80, 100].map(q => `<text x="${X(q)}" y="${H + 14}" text-anchor="${q === 0 ? "start" : q === 100 ? "end" : "middle"}">${q}%</text>`).join("")}
+  </svg><div class="small" style="padding:0 6px 6px">Potenza di ricarica (kW) in base alla carica; in colore la parte del calcolo "Quanto tempo serve"</div></div>`;
+}
+addEventListener("input", e => { if (e.target.closest && e.target.closest(".rc[data-rcv]")) rcUpdate(); });
+addEventListener("change", e => { if (e.target.closest && e.target.closest(".rc[data-rcv]")) rcUpdate(); });
+
 function statTerza(v) {
   const c = consumo(v);
   if (c === "n.d." && v.carburante === "Elettrico") { const r = GI(v.id, "fuel"), kw = r.reduce((s, x) => s + (x.energia || 0), 0); if (kw) return `<span>Medio<b class="num">${eur3(sum(r, x => x.total) / kw)}/kWh</b></span>`; }
@@ -1136,7 +1241,7 @@ const GK = {
 };
 const VF = [["name", "Nome", "x"], ["type", "Tipo", "s", ["Auto", "Moto"]], ["plate", "Targa", "x"], ["intestatario", "Intestatario", "x"], ["marca", "Marca", "x"], ["modello", "Modello", "x"],
   ["vista", "Nella scheda mostra", "s", ["Foto", "Disegno"]], ["forma", "Forma del disegno", "s", FORME], ["col1", "Colore principale", "col"], ["col2", "Colore secondario (tetto o telaio)", "col"],
-  ["immatricolazione", "Immatricolazione", "date"], ["acquisto", "Acquisto", "date"], ["carburante", "Carburante", "s", ["Benzina", "Diesel", "Elettrico"]], ["km", "Km attuali", "n"], ["telaio", "Numero di telaio", "x"],
+  ["immatricolazione", "Immatricolazione", "date"], ["acquisto", "Acquisto", "date"], ["carburante", "Carburante", "s", ["Benzina", "Diesel", "Elettrico"]], ["batteria", "Batteria utilizzabile (kWh, solo elettriche)", "n"], ["maxAC", "Ricarica AC massima del veicolo (kW)", "n"], ["maxDC", "Ricarica DC massima del veicolo (kW)", "n"], ["km", "Km attuali", "n"], ["telaio", "Numero di telaio", "x"],
   ["antStd", "Gomme anteriori (standard)", "x"], ["antAlt", "Gomme anteriori (alternativa)", "x"], ["postStd", "Gomme posteriori (standard)", "x"], ["postAlt", "Gomme posteriori (alternativa)", "x"],
   ["asi", "Iscritto ASI", "b"], ["crs", "CRS n°", "x"], ["asiData", "Data iscrizione ASI", "date"], ["storico", "Non più in uso (storico)", "b"], ["dismissione", "Data di dismissione", "date"]];
 const PF = [["titolare", "Titolare", "xf"], ["numero", "Numero patente", "x"], ["catA", "Categoria A (moto)", "b"], ["catB", "Categoria B (auto)", "b"],
