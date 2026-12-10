@@ -2,6 +2,11 @@ SPESE DI CASA - STORICO DELLE VERSIONI
 
 Accanto a ogni versione è indicato se va aggiornato anche lo script su Google (Code.gs).
 
+2.3 (10/12/2026)
+- Sospensione dell'assicurazione (per esempio della moto d'inverno): nella scheda del veicolo, Scadenze, tocca l'assicurazione e poi "Sospendi l'assicurazione". Mentre è sospesa la scadenza non conta, non compare tra le scadenze vicine né negli avvisi del calendario.
+- Riattivazione: "Riattiva" propone la nuova fine copertura spostata avanti dei giorni di sospensione (modificabile, per le compagnie con regole diverse). La fine originale e lo storico delle sospensioni restano salvati.
+- Script Google: non serve aggiornarlo (resta la versione 1.7).
+
 2.2 (08/12/2026)
 - Calcolatore di ricarica: in cima c'è il riquadro "Dati della batteria" con il pulsante Modifica, per cambiarli in ogni momento senza passare da Modifica veicolo.
 - Nuovo dato del veicolo: tempo DC dal 10 all'80% dichiarato dal costruttore. Se c'è, la curva di ricarica DC viene tarata su quell'auto (utile per le auto con picchi di potenza brevi).

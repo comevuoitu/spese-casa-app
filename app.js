@@ -10,7 +10,7 @@
 /* Spese di casa: PWA. Data live in Google Drive (dati.json) through a personal Apps Script; a Google Sheet copy is rebuilt after each change. */
 
 // ---------------------------------------------------------------- config & state
-const VERSION = "2.2";
+const VERSION = "2.3";
 const LS = { cfg: "spese.cfg", cache: "spese.cache" };
 const TEST = window.SPESE_TEST || null;
 // "Segnala un problema": the app author's Google Form, shown inside the app. Answers go to the author's sheet.
@@ -903,10 +903,42 @@ function autoDeadlines() {
   const out = [], dk = i => i.cat === "Assicurazione" ? i.a : i.scadenza;
   GD().vehicles.filter(v => !v.storico).forEach(v => ["Bollo", "Revisione", "Assicurazione"].forEach(c => {
     const b = GI(v.id, "expense").filter(i => i.cat === c && dk(i)).sort((x, y) => dk(y).localeCompare(dk(x)))[0];
-    if (b && !GI(v.id, "deadline").some(d => d.cat === c && d.date === dk(b))) out.push({ id: "auto-" + b.id, src: b.id, vid: v.id, kind: "deadline", auto: true, cat: c, date: dk(b), cost: b.cost, done: false });
+    if (b && !GI(v.id, "deadline").some(d => d.cat === c && d.date === dk(b))) out.push({ id: "auto-" + b.id, src: b.id, vid: v.id, kind: "deadline", auto: true, cat: c, date: dk(b), cost: b.cost, done: false, sospesa: c === "Assicurazione" ? sospAperta(b) : null });
   }));
   return out;
 }
+// sospensione dell'assicurazione: sosp = [{ dal, al }]; finché l'ultima non ha "al" la polizza è sospesa e la scadenza non conta.
+// Alla riattivazione la fine copertura ("a") si sposta avanti dei giorni di sospensione; la fine originale resta in "aOrig".
+const sospAperta = i => { const l = (i.sosp || [])[(i.sosp || []).length - 1]; return l && !l.al ? l.dal : null; };
+const ggTra = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 86400000);
+function sospForm(id) {
+  const i = GD().items.find(x => x.id === id); if (!i) return;
+  const v = VH(i.vid), aperta = sospAperta(i);
+  if (!aperta) {
+    openSheet(`<h2>Sospendi l'assicurazione</h2><form class="form" id="sf">
+      <div class="small full">${esc(v ? v.name : "")}: copertura fino al ${dmy(i.a)}. Mentre è sospesa la scadenza non conta e non compare negli avvisi.</div>
+      <label class="full">Sospesa dal<input type="date" id="s-dal" value="${todayISO()}" required></label>
+      <div class="actions full"><button type="button" class="btn" data-close>Annulla</button><button class="btn primary">Sospendi</button></div></form>`);
+    $("#sf").onsubmit = e => { e.preventDefault(); const dal = val("s-dal"); if (!dal) return toast("Scegli la data");
+      if (i.a && dal > i.a) return toast("La polizza è già scaduta in quella data");
+      closeSheet(); commit({ op: "gitem", item: Object.assign({}, i, { sosp: (i.sosp || []).concat([{ dal }]) }) }, "Assicurazione sospesa"); };
+    return;
+  }
+  const calc = al => i.a ? addDays(i.a, Math.max(0, ggTra(aperta, al))) : "";
+  openSheet(`<h2>Riattiva l'assicurazione</h2><form class="form" id="sf">
+    <div class="small full">${esc(v ? v.name : "")}: sospesa dal ${dmy(aperta)}; prima della sospensione la copertura finiva il ${dmy(i.a)}.</div>
+    <label>Riattivata il<input type="date" id="s-al" value="${todayISO()}" required></label>
+    <label>Nuova fine copertura<input type="date" id="s-a" value="${calc(todayISO())}"></label>
+    <div class="small full" id="s-info">La scadenza si sposta avanti di tanti giorni quanti è rimasta sospesa. Alcune compagnie hanno regole diverse (per esempio una durata minima): controlla la data sul nuovo certificato e correggila se serve.</div>
+    <div class="actions full"><button type="button" class="btn danger" id="s-annulla">Annulla la sospensione</button><button type="button" class="btn" data-close>Chiudi</button><button class="btn primary">Riattiva</button></div></form>`);
+  $("#s-al").onchange = () => { const al = val("s-al"); if (al) { $("#s-a").value = calc(al); $("#s-info").textContent = `Sospesa per ${Math.max(0, ggTra(aperta, al))} giorni: la fine copertura passa dal ${dmy(i.a)} al ${dmy(calc(al))}. Controlla la data sul nuovo certificato.`; } };
+  $("#s-annulla").onclick = () => { closeSheet(); commit({ op: "gitem", item: Object.assign({}, i, { sosp: i.sosp.slice(0, -1) }) }, "Sospensione annullata"); };
+  $("#sf").onsubmit = e => { e.preventDefault(); const al = val("s-al"), a = val("s-a") || calc(al);
+    if (!al || al < aperta) return toast("La riattivazione deve essere dopo l'inizio della sospensione");
+    const sosp = i.sosp.slice(0, -1).concat([{ dal: aperta, al, giorni: ggTra(aperta, al), aPrima: i.a }]);
+    closeSheet(); commit({ op: "gitem", item: Object.assign({}, i, { sosp, a, aOrig: i.aOrig || i.a }) }, `Riattivata: copertura fino al ${dmy(a)}`); };
+}
+
 function vehicleDeadlines(includeDone) {
   const g = GD();
   const list = [...g.items.filter(i => i.kind === "deadline" && (includeDone || !i.done)), ...autoDeadlines()];
@@ -915,6 +947,7 @@ function vehicleDeadlines(includeDone) {
 }
 function dlState(d) {
   if (d.done) return { t: "Fatta", c: "ok", open: false };
+  if (d.sospesa) return { t: `Sospesa dal ${dmy(d.sospesa)}`, c: "", open: false, sospesa: true };
   const n = daysTo(d.date);
   if (n < 0) return { t: `Scaduta da ${-n} ${n === -1 ? "giorno" : "giorni"}`, c: "crit", open: true, late: true };
   if (n <= 30) return { t: n === 0 ? "Scade oggi" : `Tra ${n} ${n === 1 ? "giorno" : "giorni"}`, c: "warn", open: true, soon: true };
@@ -923,7 +956,7 @@ function dlState(d) {
 function dlRow(d) {
   const s = dlState(d), v = VH(d.vid);
   const pct = s.late ? 100 : Math.max(4, Math.min(100, Math.round((1 - daysTo(d.date) / 90) * 100)));
-  const btn = d.done ? "" : d.patente ? `<button class="paybtn" data-pat="${esc(d.patId)}">Aggiorna</button>` : d.auto ? `<button class="paybtn" data-renew="${esc(d.vid)}/${esc(d.cat)}">Rinnova</button>` : `<button class="paybtn" data-dldone="${esc(d.id)}">Fatta</button>`;
+  const btn = d.done ? "" : d.patente ? `<button class="paybtn" data-pat="${esc(d.patId)}">Aggiorna</button>` : d.sospesa ? `<button class="paybtn" data-sosp="${esc(d.src)}">Riattiva</button>` : d.auto ? `<button class="paybtn" data-renew="${esc(d.vid)}/${esc(d.cat)}">Rinnova</button>` : `<button class="paybtn" data-dldone="${esc(d.id)}">Fatta</button>`;
   return `<div class="item${s.late ? " late" : s.soon ? " soon" : ""}" role="button" tabindex="0" data-dl="${esc(d.id)}">${calBox(d.date)}
     <div><div class="t1">${esc(d.cat)}${v ? " · " + esc(v.name) : ""}${d.patente && d.label ? " · " + esc(d.label) : ""}</div><div class="t2">${d.patente ? "Patente " + esc(catLabel(PATENTI().find(x => x.id === d.patId) || {})) : d.auto ? "dall'ultima spesa registrata" : esc(d.note || "promemoria")}</div>
     ${s.open ? `<div class="bar"><i style="width:${pct}%;background:var(--${s.late ? "crit" : s.soon ? "warn" : "accent"})"></i></div>` : ""}</div>
@@ -1072,7 +1105,7 @@ ROUTES.veicolo = arg => {
     const cats = [...new Set(a.map(i => i.cat))];
     body = `<div class="kpis"><div class="kpi"><span>Totale</span><b class="num">${eur(sum(a, i => i.cost))}</b></div><div class="kpi"><span>Nel ${y}</span><b class="num">${eur(sum(a.filter(i => (i.date || "").startsWith(y)), i => i.cost))}</b></div><div class="kpi"><span>Voci</span><b class="num">${a.length}</b></div></div>
       <button class="btn primary block" data-gadd="${tab === "spese" ? "spese" : "interv"}">${IC.plus} ${tab === "spese" ? "Nuova spesa" : "Nuovo intervento"}</button>
-      ${cats.length ? cats.map(c => `<div class="sec-h"><h2>${esc(c)}</h2><span class="small num">${eur(sum(a.filter(i => i.cat === c), i => i.cost))}</span></div><div class="list">${a.filter(i => i.cat === c).map(i => grow(i, [i.fornitore || i.compagnia, i.cat === "Assicurazione" && (i.da || i.a) ? `copertura ${dmy(i.da)} → ${dmy(i.a)}` : "", i.scadenza ? "scadenza " + dmy(i.scadenza) : "", i.km ? nf(i.km) + " km" : "", i.stagione ? i.stagione + (i.condizione ? ", " + i.condizione : "") : "", (i.componenti || []).length ? i.componenti.length + " component" + (i.componenti.length === 1 ? "e" : "i") : ""].filter(Boolean).join(" · ") || i.note || "", i.cost)).join("")}</div>`).join("") : emptyBox("lavori", "Nessuna voce.")}`;
+      ${cats.length ? cats.map(c => `<div class="sec-h"><h2>${esc(c)}</h2><span class="small num">${eur(sum(a.filter(i => i.cat === c), i => i.cost))}</span></div><div class="list">${a.filter(i => i.cat === c).map(i => grow(i, [i.fornitore || i.compagnia, i.cat === "Assicurazione" && (i.da || i.a) ? `copertura ${dmy(i.da)} → ${dmy(i.a)}` : "", i.cat === "Assicurazione" && sospAperta(i) ? `sospesa dal ${dmy(sospAperta(i))}` : i.cat === "Assicurazione" && (i.sosp || []).length ? `sospesa ${i.sosp.reduce((n, x) => n + (x.giorni || 0), 0)} giorni` : "", i.scadenza ? "scadenza " + dmy(i.scadenza) : "", i.km ? nf(i.km) + " km" : "", i.stagione ? i.stagione + (i.condizione ? ", " + i.condizione : "") : "", (i.componenti || []).length ? i.componenti.length + " component" + (i.componenti.length === 1 ? "e" : "i") : ""].filter(Boolean).join(" · ") || i.note || "", i.cost)).join("")}</div>`).join("") : emptyBox("lavori", "Nessuna voce.")}`;
   } else if (tab === "km") {
     const R = kmMap(v.id), K2 = Object.keys(R).map(Number), Y = [...new Set(K2.map(k => Math.floor(k / 12)))].sort((a, b) => b - a);
     const perYear = Y.map(yy => { const ks = K2.filter(k => Math.floor(k / 12) === yy).sort((a, b) => a - b), pk = K2.filter(k => Math.floor(k / 12) === yy - 1); const s0 = pk.length ? Math.max(...pk) : ks.length > 1 ? ks[0] : null, e = ks[ks.length - 1]; return [yy, s0 == null ? null : R[e] - R[s0]]; });
@@ -1233,9 +1266,10 @@ function statTerza(v) {
 }
 function autoSheet(d) {
   const v = VH(d.vid);
-  openSheet(`<h2>${esc(d.cat)} · ${esc(v ? v.name : "")}</h2><div class="small">Scadenza del ${dmy(d.date)}, presa dall'ultima spesa registrata.</div>
+  openSheet(`<h2>${esc(d.cat)} · ${esc(v ? v.name : "")}</h2><div class="small">${d.sospesa ? `Sospesa dal ${dmy(d.sospesa)}. Prima della sospensione la copertura finiva il ${dmy(d.date)}.` : `Scadenza del ${dmy(d.date)}, presa dall'ultima spesa registrata.`}</div>
     <div class="stack">
-      <button class="btn primary" data-renew="${esc(d.vid)}/${esc(d.cat)}">Rinnova: registra la nuova spesa</button>
+      ${d.cat === "Assicurazione" ? `<button class="btn${d.sospesa ? " primary" : ""}" data-sosp="${esc(d.src)}">${d.sospesa ? "Riattiva l'assicurazione" : "Sospendi l'assicurazione (es. per l'inverno)"}</button>` : ""}
+      <button class="btn${d.sospesa ? "" : " primary"}" data-renew="${esc(d.vid)}/${esc(d.cat)}">Rinnova: registra la nuova spesa</button>
       <button class="btn" data-autook="${esc(d.vid)}|${esc(d.cat)}|${esc(d.date)}">Fatta, oppure non serve più</button>
       <button class="btn" data-gedit="${esc(d.src)}">Apri la spesa</button>
       <button class="btn" data-close>Chiudi</button></div>`);
@@ -1371,6 +1405,7 @@ function garageClick(t, e) {
     const pre = { cat, cost: last.cost, fornitore: last.fornitore, compagnia: last.compagnia, np: last.np };
     if (cat === "Assicurazione" && last.a) Object.assign(pre, { da: last.a, a: addYear(last.a) }); else if (last.scadenza) pre.scadenza = addYear(last.scadenza);
     Object.keys(pre).forEach(k => pre[k] == null && delete pre[k]); gItemForm(vid, "spese", null, pre); return null; }
+  const sp = t.closest("[data-sosp]"); if (sp) { st(); closeSheet(); sospForm(sp.dataset.sosp); return null; }
   const ao = t.closest("[data-autook]"); if (ao) { const [vid, cat, date] = ao.dataset.autook.split("|"); closeSheet(); commit({ op: "gitem", item: { id: gid7(), vid, kind: "deadline", cat, date, done: true, note: "segnata come fatta" } }, "Fatta"); return null; }
   const pt = t.closest("[data-pat]"); if (pt) return st(patForm(pt.dataset.pat)) || null;
   const dl = t.closest("[data-dl]"); if (dl) { const id = dl.dataset.dl;
@@ -1480,7 +1515,7 @@ function configForm() {
 function calcAvvisi() {
   const out = [];
   openItems(m => /^\d{4}-\d{2}-\d{2}$/.test(m.scadenza || "")).forEach(m => out.push({ id: "m-" + m.id, data: m.scadenza, titolo: m.voce || TIPI[m.tipo] || "Scadenza", dettagli: [caseNome(m.casa), TIPI[m.tipo], m.importo != null ? eur(m.importo) : ""].filter(Boolean).join(" · ") }));
-  if (S.data && S.data.garage) vehicleDeadlines(false).forEach(d => { const v = VH(d.vid);
+  if (S.data && S.data.garage) vehicleDeadlines(false).filter(d => !d.sospesa).forEach(d => { const v = VH(d.vid);
     out.push({ id: "v-" + d.id, data: d.date, titolo: [d.cat, v && v.name, d.patente && d.label].filter(Boolean).join(" "), dettagli: [d.cost ? eur(d.cost) : "", d.note || ""].filter(Boolean).join(" · ") }); });
   return out.sort((a, b) => a.data.localeCompare(b.data) || a.id.localeCompare(b.id));
 }

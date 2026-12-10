@@ -2,7 +2,7 @@
 
 **Indirizzo dell'app:** https://comevuoitu.github.io/spese-casa-app/
 
-Versione della guida: 2.2. Vale per l'app 2.2 e per lo script 1.7. English version: in the app, Impostazioni, "Guida", then "English" (file `guide.txt`).
+Versione della guida: 2.3. Vale per l'app 2.3 e per lo script 1.7. English version: in the app, Impostazioni, "Guida", then "English" (file `guide.txt`).
 
 Questa guida è scritta per essere seguita da una persona oppure da un assistente AI che aiuta una persona. Ogni passaggio dice cosa fare, cosa si deve vedere alla fine e cosa fare se non succede. I nomi dei pulsanti sono scritti come compaiono sullo schermo, in italiano e, tra parentesi, in inglese, perché Google può mostrare l'una o l'altra lingua.
 
@@ -202,6 +202,16 @@ Cose utili da sapere:
 - Se la bolletta è già inserita (stesso numero di fattura), l'app apre quella esistente invece di crearne una nuova.
 - **Sola lettura:** il PDF viene letto sul tuo dispositivo e non viene salvato né inviato da nessuna parte. Archivia i PDF dove preferisci.
 - I PDF fatti da una scansione (foto della carta) non contengono testo e non si possono leggere.
+
+## Sospendere un'assicurazione
+
+Se sospendi un'assicurazione, per esempio quella della moto d'inverno:
+
+1. Apri **Veicoli**, il veicolo, **Scadenze**, e tocca l'assicurazione.
+2. Tocca **Sospendi l'assicurazione** e scegli la data. Da quel momento la scadenza non conta: non compare tra le scadenze vicine, nel numero sull'icona né negli avvisi del calendario.
+3. Quando la riattivi, tocca **Riattiva** sulla riga dell'assicurazione. L'app propone la nuova fine copertura, spostata avanti di tanti giorni quanti è rimasta sospesa. Se la compagnia ha calcolato una data diversa, correggila con quella del nuovo certificato.
+
+Se hai sospeso per sbaglio, in **Riattiva** c'è **Annulla la sospensione**.
 
 ## Calcolatore di ricarica (auto elettriche)
 

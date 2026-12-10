@@ -2,7 +2,7 @@
 
 **App address:** https://comevuoitu.github.io/spese-casa-app/
 
-Guide version: 2.2. It applies to app version 2.2 and to script version 1.7. Versione italiana: nell'app, Impostazioni, "Guida" (file `guida.txt`).
+Guide version: 2.3. It applies to app version 2.3 and to script version 1.7. Versione italiana: nell'app, Impostazioni, "Guida" (file `guida.txt`).
 
 This guide is written to be followed by a person or by an AI assistant helping a person. Each step says what to do, what you should see at the end, and what to do if that does not happen.
 
@@ -206,6 +206,16 @@ Good to know:
 - If the bill is already in the app (same invoice number), the app opens the existing one instead of creating a new one.
 - **Read only:** the PDF is read on your device and is not saved or sent anywhere. Keep your PDFs wherever you like.
 - Scanned PDFs (photos of paper) contain no text and cannot be read.
+
+## Suspending an insurance policy
+
+If you suspend an insurance policy, for example the motorbike's in winter:
+
+1. Open **Veicoli** (Vehicles), the vehicle, **Scadenze** (Deadlines), and tap the insurance.
+2. Tap **Sospendi l'assicurazione** (Suspend the insurance) and choose the date. From then on the deadline does not count: it is not among upcoming deadlines, in the number on the icon or in the calendar alerts.
+3. When you reactivate it, tap **Riattiva** (Reactivate) on the insurance row. The app suggests the new end of cover, moved forward by as many days as it was suspended. If the insurer worked out a different date, correct it with the one on the new certificate.
+
+If you suspended by mistake, **Riattiva** has **Annulla la sospensione** (Cancel the suspension).
 
 ## Charging calculator (electric cars)
 
