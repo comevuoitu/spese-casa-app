@@ -2,6 +2,15 @@ SPESE DI CASA - STORICO DELLE VERSIONI
 
 Accanto a ogni versione è indicato se va aggiornato anche lo script su Google (Code.gs).
 
+2.4 (23/12/2026)
+- Nuovo tipo di veicolo: bici elettrica, con il suo disegno e i suoi dati. Niente targa, bollo, revisione e carburante; l'assicurazione è facoltativa. "Nuovo veicolo" ora chiede prima il tipo: Auto, Moto o Bici elettrica.
+- Manutenzione a chilometri: pastiglie dei freni, catena, pignoni, copertoni, cavi e controllo generale, ognuno con i km fatti, quanti ne mancano e una stima del mese. Quando cambi un pezzo lo registri con un tocco e il conto riparte; se è ancora buono, "Controllato, va ancora bene" rimanda l'avviso. Intervalli modificabili, componenti da aggiungere o togliere.
+- Costo al km sulle spese registrate, anche con il prezzo di acquisto.
+- Batteria della bici: capacità, garanzia e promemoria di ricarica per quando resta ferma.
+- In caso di furto: telaio, chiave, marcatura e segni particolari raccolti nella sezione Dati, con il pulsante per copiarli.
+- Le foto verticali dei veicoli non vengono più tagliate.
+- Script Google: non serve aggiornarlo (resta la versione 1.7).
+
 2.3 (10/12/2026)
 - Sospensione dell'assicurazione (per esempio della moto d'inverno): nella scheda del veicolo, Scadenze, tocca l'assicurazione e poi "Sospendi l'assicurazione". Mentre è sospesa la scadenza non conta, non compare tra le scadenze vicine né negli avvisi del calendario.
 - Riattivazione: "Riattiva" propone la nuova fine copertura spostata avanti dei giorni di sospensione (modificabile, per le compagnie con regole diverse). La fine originale e lo storico delle sospensioni restano salvati.

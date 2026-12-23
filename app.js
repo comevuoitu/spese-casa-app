@@ -10,7 +10,7 @@
 /* Spese di casa: PWA. Data live in Google Drive (dati.json) through a personal Apps Script; a Google Sheet copy is rebuilt after each change. */
 
 // ---------------------------------------------------------------- config & state
-const VERSION = "2.3";
+const VERSION = "2.4";
 const LS = { cfg: "spese.cfg", cache: "spese.cache" };
 const TEST = window.SPESE_TEST || null;
 // "Segnala un problema": the app author's Google Form, shown inside the app. Answers go to the author's sheet.
@@ -870,8 +870,10 @@ document.addEventListener("change", async e => {
 const CD = ["Bollo", "Assicurazione", "Revisione", "Tagliando", "Cambio gomme", "Altra scadenza"];
 const CI = ["Manutenzione", "Tagliando", "Gomme"];
 const CS = ["Assicurazione", "Bollo", "Revisione", "Lavaggio", "Multe", "Parcheggi e pedaggi", "Altro"];
-const SUP = ["Tagliando", "Gomme", "Manutenzione", "Lavaggio", "Revisione"];
-const FORME = ["Crossover", "SUV compatto", "Utilitaria", "Berlina", "Moto naked"];
+const SUP = ["Tagliando", "Gomme", "Manutenzione", "Lavaggio", "Revisione", "Accessori"];
+const FORME = ["Crossover", "SUV compatto", "Utilitaria", "Berlina", "Moto naked", "Bici"];
+const BICI = "Bici elettrica", isBici = v => !!v && v.type === BICI;
+const CDB = ["Assicurazione", "Controllo", "Altra scadenza"], CIB = ["Manutenzione"], CSB = ["Accessori", "Assicurazione", "Lavaggio", "Altro"];
 const GD = () => (S.data && S.data.garage) || { vehicles: [], items: [], kmMensili: [], patente: null };
 const VH = id => GD().vehicles.find(v => v.id === id);
 const GI = (vid, k) => GD().items.filter(i => i.vid === vid && i.kind === k);
@@ -901,7 +903,7 @@ function applyGarage(data, op) {
 // expenses that carry their own expiry become automatic deadlines (as in Il mio garage)
 function autoDeadlines() {
   const out = [], dk = i => i.cat === "Assicurazione" ? i.a : i.scadenza;
-  GD().vehicles.filter(v => !v.storico).forEach(v => ["Bollo", "Revisione", "Assicurazione"].forEach(c => {
+  GD().vehicles.filter(v => !v.storico).forEach(v => (isBici(v) ? ["Assicurazione"] : ["Bollo", "Revisione", "Assicurazione"]).forEach(c => {
     const b = GI(v.id, "expense").filter(i => i.cat === c && dk(i)).sort((x, y) => dk(y).localeCompare(dk(x)))[0];
     if (b && !GI(v.id, "deadline").some(d => d.cat === c && d.date === dk(b))) out.push({ id: "auto-" + b.id, src: b.id, vid: v.id, kind: "deadline", auto: true, cat: c, date: dk(b), cost: b.cost, done: false, sospesa: c === "Assicurazione" ? sospAperta(b) : null });
   }));
@@ -943,10 +945,122 @@ function vehicleDeadlines(includeDone) {
   const g = GD();
   const list = [...g.items.filter(i => i.kind === "deadline" && (includeDone || !i.done)), ...autoDeadlines()];
   PATENTI().forEach(p => { if (p.scadenza) list.push({ id: "pat-" + p.id, patId: p.id, kind: "deadline", cat: "Patente", label: p.titolare || "", date: p.scadenza, patente: true, done: false }); });
+  g.vehicles.filter(v => isBici(v) && !v.storico).forEach(v => list.push(...biciDeadlines(v)));
   return list.filter(d => d.date).sort((a, b) => a.date.localeCompare(b.date));
 }
+// ---------------------------------------------------------------- bici elettrica: manutenzione a km, batteria, garanzie
+// v.usura = [{ id, nome, ogni (km) oppure mesi, kmUlt, dataUlt, rinvio }]. L'ultimo cambio si ricava dagli interventi
+// (item.usura contiene l'id, oppure un componente ha lo stesso nome); se non ce ne sono vale kmUlt/dataUlt (0 = originale).
+// "rinvio" (km o data) sposta il controllo quando il pezzo è stato guardato e va ancora bene. Intervalli di partenza indicativi.
+const USURA_BICI = [["pant", "Pastiglie freno anteriore", 2000], ["ppost", "Pastiglie freno posteriore", 2000], ["catena", "Catena", 3000], ["pignoni", "Pignoni e corona", 9000],
+  ["gant", "Copertone anteriore", 5000], ["gpost", "Copertone posteriore", 4000], ["cavi", "Cavi di freni e cambio", 5000], ["check", "Controllo generale", null, 12]];
+const usuraDef = v => v.usura || USURA_BICI.map(([id, nome, ogni, mesi]) => mesi ? { id, nome, mesi } : { id, nome, ogni });
+const addMesi = (iso, n) => { const y = +iso.slice(0, 4), m = +iso.slice(5, 7) - 1 + n, last = new Date(y, m + 1, 0).getDate(), d = new Date(y, m, Math.min(+iso.slice(8, 10), last)); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const lc = x => String(x || "").trim().toLowerCase();
+// km al giorno: dalle letture degli ultimi 12 mesi circa, altrimenti dalla data di acquisto
+function kmGiorno(v) {
+  const R = kmMap(v.id), ks = Object.keys(R).map(Number).sort((a, b) => a - b), l = ks[ks.length - 1], f = ks.find(k => k >= l - 12);
+  if (ks.length > 1 && f < l && R[l] > R[f]) return (R[l] - R[f]) / ((l - f) * 30.44);
+  const g = v.acquisto ? -daysTo(v.acquisto) : 0; return g > 30 && v.km > 0 ? v.km / g : null;
+}
+function usuraStato(v, c) {
+  const it = GI(v.id, "expense").filter(i => (i.usura || []).includes(c.id) || (i.componenti || []).some(x => lc(x.n) === lc(c.nome)));
+  if (c.mesi) {
+    const u = it.map(i => i.date).concat(c.dataUlt || []).filter(Boolean).sort().pop() || null, base = u || v.acquisto || null;
+    let data = base ? addMesi(base, c.mesi) : null; if (data && c.rinvio && c.rinvio > data) data = c.rinvio;
+    const n = data ? daysTo(data) : null;
+    return { data, ult: u, due: n == null || n <= 0, soon: n != null && n > 0 && n <= 30, pct: n == null ? 100 : Math.max(3, Math.min(100, 100 - n / (c.mesi * 30.44) * 100)),
+      txt: n == null ? "Da fare" : n <= 0 ? "Da fare" : `Tra ${n} giorni`, sub: u ? `ultima volta il ${dmy(u)}, ogni ${c.mesi} mesi` : `ogni ${c.mesi} mesi, mai segnato` };
+  }
+  const km = v.km || 0, u = it.filter(i => i.km > 0).sort((a, b) => b.km - a.km)[0], ult = Math.max(u ? u.km : 0, c.kmUlt || 0);
+  const prox = Math.max(ult + c.ogni, c.rinvio > ult ? c.rinvio : 0), resta = prox - km, soglia = Math.max(100, c.ogni * 0.1), g = kmGiorno(v);
+  return { km: true, ult, fatti: Math.max(0, km - ult), prox, resta, due: resta <= 0, soon: resta > 0 && resta <= soglia, pct: Math.max(3, Math.min(100, (km - ult) / Math.max(1, prox - ult) * 100)),
+    txt: resta <= 0 ? "Da controllare" : `Tra ${nf(resta)} km`, stima: resta > 0 && g ? addDays(todayISO(), Math.round(resta / g)) : null,
+    sub: `${ult ? `ultimo cambio a ${nf(ult)} km` : "originale"}, ${nf(Math.max(0, km - ult))} km fatti` };
+}
+function biciDeadlines(v) {
+  const out = [], oggi = todayISO();
+  const st = usuraDef(v).map(c => [c, usuraStato(v, c)]), k = st.filter(([c, x]) => (!c.mesi && (x.due || x.soon)) || (c.mesi && !x.ult && x.due)).map(([c]) => c.nome); // mai segnato: niente "scaduta da"
+  if (k.length) out.push({ id: "us-" + v.id, usura: true, vid: v.id, kind: "deadline", cat: "Manutenzione", date: oggi, n: k.length, note: k.join(", "), done: false });
+  st.filter(([c, x]) => c.mesi && x.data && (x.ult || !x.due)).forEach(([c, x]) => out.push({ id: `usd-${v.id}-${c.id}`, usData: c.id, vid: v.id, kind: "deadline", cat: c.nome, date: x.data, note: `ogni ${c.mesi} mesi`, done: false }));
+  [["garFine", "Garanzia bici"], ["battGar", "Garanzia batteria"]].forEach(([f, cat]) => { if (v[f] && v[f] >= oggi) out.push({ id: `gar-${v.id}-${f}`, gar: true, vid: v.id, kind: "deadline", cat, date: v[f], note: "fine della garanzia", done: false }); });
+  if (v.battProm > 0) out.push({ id: "batt-" + v.id, batt: true, vid: v.id, kind: "deadline", cat: "Ricarica batteria", date: addMesi(v.battUlt || oggi, v.battUlt ? v.battProm : 0), note: "bici ferma: tienila tra il 40 e l'80%", done: false });
+  return out;
+}
+// costo al km: spese registrate, con e senza il prezzo di acquisto
+const biciCosto = v => { const t = vSpent(v.id); return v.km > 0 && (t > 0 || v.prezzo > 0) ? { base: t / v.km, tot: v.prezzo > 0 ? (t + v.prezzo) / v.km : null } : null; };
+function usuraRow(v, c) {
+  const x = usuraStato(v, c), col = x.due || x.soon ? "warn" : "accent";
+  return `<div class="item usrow${x.due || x.soon ? " soon" : ""}" role="button" tabindex="0" data-us="${esc(v.id)}|${esc(c.id)}"><div><div class="t1">${esc(c.nome)}</div><div class="t2">${esc(x.sub)}${x.km ? ` · ogni ${nf(c.ogni)} km` : ""}${x.stima ? ` · circa ${MESI_L[+x.stima.slice(5, 7) - 1].toLowerCase()} ${x.stima.slice(0, 4)}` : ""}</div>
+    <div class="bar"><i style="width:${x.pct}%;background:var(--${col})"></i></div></div><div class="right"><span class="pill ${x.due || x.soon ? "warn" : "acc"}">${esc(x.txt)}</span></div></div>`;
+}
+function usuraView(v) {
+  const L = usuraDef(v).map(c => [c, usuraStato(v, c)]).sort((a, b) => (b[1].due - a[1].due) || b[1].pct - a[1].pct), n = L.filter(([, x]) => x.due || x.soon).length, k = biciCosto(v);
+  return `<div class="kpis"><div class="kpi"><span>Km attuali</span><b class="num">${v.km ? nf(v.km) : "–"}</b></div><div class="kpi"><span>Da controllare</span><b class="num">${n}</b></div><div class="kpi"><span>Costo al km</span><b class="num">${k ? eur3(k.base) : "–"}</b></div></div>
+    ${k ? `<div class="small">Costo al km calcolato sulle spese registrate${k.tot ? `; con l'acquisto ${eur3(k.tot)}` : ""}.</div>` : ""}
+    <div class="grid2 btnrow"><button class="btn primary" data-kmadd>Aggiorna i km</button><button class="btn" data-usnew="${esc(v.id)}">${IC.plus} Componente</button></div>
+    ${v.km ? "" : `<div class="small">Scrivi i km attuali per sapere cosa controllare.</div>`}
+    <div class="list">${L.map(([c]) => usuraRow(v, c)).join("")}</div>
+    <div class="small">Tocca una riga quando cambi il pezzo o lo controlli. Gli intervalli sono indicativi: dipendono da peso, salite, pioggia e tipo di pezzo; si possono modificare.</div>
+    ${battCard(v)}`;
+}
+function battCard(v) {
+  const r = [["Capacità", v.battWh && nf(v.battWh) + " Wh"], ["In uso dal", (v.battData || v.acquisto) && dmy(v.battData || v.acquisto)], ["Garanzia fino al", v.battGar && dmy(v.battGar)], ["Promemoria ricarica", v.battProm > 0 ? `ogni ${v.battProm} ${v.battProm === 1 ? "mese" : "mesi"}` : "spento"]].filter(x => x[1]);
+  return `<div class="sec-h"><h2>Batteria</h2></div><div class="tblwrap"><table><tbody>${r.map(([a, b]) => `<tr><th style="width:50%">${a}</th><td>${esc(b)}</td></tr>`).join("")}</tbody></table></div>
+    <button class="btn block" data-bbatt="${esc(v.id)}">Modifica i dati della batteria</button>`;
+}
+const usSave = (v, usura, msg) => commit({ op: "gveh", item: Object.assign({}, VH(v.id), { usura }) }, msg);
+function usuraSheet(vid, cid) {
+  const v = VH(vid), c = v && usuraDef(v).find(x => x.id === cid); if (!c) return; const x = usuraStato(v, c);
+  openSheet(`<h2>${esc(c.nome)}</h2><div class="small">${esc(v.name)}: ${esc(x.sub)}. ${x.km ? (x.resta > 0 ? `Prossimo controllo a ${nf(x.prox)} km.` : `Il controllo era previsto a ${nf(x.prox)} km.`) : x.data ? `Prossima volta il ${dmy(x.data)}.` : ""}</div>
+    <div class="stack"><button class="btn primary" data-usdo="${esc(vid)}|${esc(cid)}">${c.mesi ? "Fatto: registra l'intervento" : "Cambiato: registra l'intervento"}</button>
+      <button class="btn" data-usok="${esc(vid)}|${esc(cid)}">Controllato, va ancora bene</button>
+      <button class="btn" data-usedit="${esc(vid)}|${esc(cid)}">Modifica intervallo</button><button class="btn" data-close>Chiudi</button></div>`);
+}
+function usuraDone(vid, cid) {
+  const v = VH(vid), c = usuraDef(v).find(x => x.id === cid), x = usuraStato(v, c);
+  const F = [["date", "Data", "date"], ["km", "Km della bici", "n"], ["cost", "Importo €", "n"]].concat(c.mesi ? [] : [["pross", "Prossimo cambio tra (km)", "n"]], [["fornitore", "Officina o negozio", "xf"], ["note", "Note", "t"]]);
+  gForm(c.nome + (c.mesi ? ": fatto" : ": cambiato"), F, { date: todayISO(), km: v.km || null, pross: c.ogni }, o => {
+    if (!o.date) return toast("Manca la data"); if (!c.mesi && !(o.km > 0)) return toast("Mancano i km della bici: non ho salvato");
+    const it = { id: gid7(), vid, kind: "expense", cat: "Manutenzione", date: o.date, km: o.km, cost: o.cost, fornitore: o.fornitore, usura: [c.id], componenti: [{ n: c.nome, q: 1, c: o.cost }], note: o.note };
+    if (!c.mesi && o.km > x.ult) it.durata = o.km - x.ult;
+    Object.keys(it).forEach(k => { if (it[k] === "" || it[k] == null) delete it[k]; });
+    commit({ op: "gitem", item: it }, "Registrato");
+    const nu = usuraDef(v).map(y => { if (y.id !== cid) return y; const z = Object.assign({}, y); delete z.rinvio; if (!c.mesi && o.pross > 0) z.ogni = Math.round(o.pross); return z; });
+    commit({ op: "gveh", item: Object.assign({}, VH(vid), { usura: nu, km: Math.max(v.km || 0, o.km || 0) || undefined }) }); confetti();
+  });
+  if (!c.mesi && x.fatti > 0) $("#gf").insertAdjacentHTML("afterbegin", `<div class="small full">Il pezzo attuale ha fatto ${nf(x.fatti)} km. Se è durato più o meno del previsto, cambia qui sotto il numero di km per il prossimo.</div>`);
+}
+function usuraOk(vid, cid) {
+  const v = VH(vid), c = usuraDef(v).find(x => x.id === cid), d = c.mesi ? 3 : Math.max(100, Math.round(c.ogni * 0.25 / 50) * 50);
+  gForm(c.nome, [["fra", c.mesi ? "Ricontrolla tra (mesi)" : "Ricontrolla tra (km)", "n"]], { fra: d }, o => {
+    if (!(o.fra > 0)) return toast("Scrivi tra quanto ricontrollare");
+    usSave(v, usuraDef(v).map(y => y.id === cid ? Object.assign({}, y, { rinvio: c.mesi ? addMesi(todayISO(), Math.round(o.fra)) : (v.km || 0) + Math.round(o.fra) }) : y), "Ti avviso più avanti"); });
+}
+function usuraEdit(vid, cid) {
+  const v = VH(vid), L = usuraDef(v), c = L.find(x => x.id === cid) || { id: gid7(), nome: "" };
+  gForm(cid ? "Modifica componente" : "Nuovo componente", [["nome", "Nome", "xf"], ["ogni", "Ogni quanti km", "n"], ["mesi", "Oppure ogni quanti mesi", "n"], ["kmUlt", "Ultimo cambio a km (vuoto se originale)", "n"], ["dataUlt", "Ultima volta il", "date"]], c, o => {
+    if (!o.nome) return toast("Scrivi il nome"); if (!(o.ogni > 0) && !(o.mesi > 0)) return toast("Scrivi ogni quanti km o ogni quanti mesi");
+    const n = Object.assign({}, c, o); if (n.ogni > 0) delete n.mesi; else delete n.ogni;
+    if (c.ogni !== n.ogni || c.mesi !== n.mesi) delete n.rinvio;
+    Object.keys(n).forEach(k => { if (n[k] === "" || n[k] == null) delete n[k]; });
+    usSave(v, cid ? L.map(y => y.id === cid ? n : y) : L.concat([n]), "Salvato");
+  }, cid ? () => usSave(v, L.filter(y => y.id !== cid), "Componente tolto") : null);
+}
+function biciBatt(vid) {
+  const v = VH(vid);
+  gForm("Batteria · " + v.name, [["battWh", "Capacità (Wh)", "n"], ["battData", "In uso dal (se cambiata)", "date"], ["battGar", "Garanzia fino al", "date"], ["battProm", "Promemoria di ricarica ogni (mesi)", "n"], ["battUlt", "Ultima ricarica", "date"], ["battNote", "Note", "t"]], v, o => {
+    if (o.battWh != null && (o.battWh < 50 || o.battWh > 2000)) return toast("La capacità sembra fuori misura: per una bici è tra 200 e 1000 Wh");
+    const n = Object.assign({}, v, o); if (n.battProm > 0 && !n.battUlt) n.battUlt = todayISO();
+    Object.keys(o).forEach(k => { if (n[k] === "" || n[k] == null || n[k] === 0) delete n[k]; });
+    commit({ op: "gveh", item: n }, "Batteria salvata"); });
+  $("#gf").insertAdjacentHTML("afterbegin", '<div class="small full">La capacità è scritta sull\'etichetta: Volt × Ah, per esempio 36 V × 13 Ah = 468 Wh. Il promemoria serve se tieni la bici ferma, per esempio d\'inverno: 1 o 2 mesi vanno bene; lascialo vuoto se la usi sempre.</div>');
+}
+const furtoRows = v => [["Bici", [v.marca, v.modello].filter(Boolean).join(" ") || v.name], ["Colore", v.colNome], ["Numero di telaio", v.telaio], ["Marcatura o registro", v.marcatura], ["Codice chiave batteria", v.chiave], ["Acquisto", [v.acquisto && dmy(v.acquisto), v.negozio].filter(Boolean).join(", ")], ["Prezzo", v.prezzo && eur(v.prezzo)], ["Segni particolari", v.segni]];
+
 function dlState(d) {
   if (d.done) return { t: "Fatta", c: "ok", open: false };
+  if (d.usura) return { t: `${d.n} da controllare`, c: "warn", open: true, soon: true };
   if (d.sospesa) return { t: `Sospesa dal ${dmy(d.sospesa)}`, c: "", open: false, sospesa: true };
   const n = daysTo(d.date);
   if (n < 0) return { t: `Scaduta da ${-n} ${n === -1 ? "giorno" : "giorni"}`, c: "crit", open: true, late: true };
@@ -956,7 +1070,7 @@ function dlState(d) {
 function dlRow(d) {
   const s = dlState(d), v = VH(d.vid);
   const pct = s.late ? 100 : Math.max(4, Math.min(100, Math.round((1 - daysTo(d.date) / 90) * 100)));
-  const btn = d.done ? "" : d.patente ? `<button class="paybtn" data-pat="${esc(d.patId)}">Aggiorna</button>` : d.sospesa ? `<button class="paybtn" data-sosp="${esc(d.src)}">Riattiva</button>` : d.auto ? `<button class="paybtn" data-renew="${esc(d.vid)}/${esc(d.cat)}">Rinnova</button>` : `<button class="paybtn" data-dldone="${esc(d.id)}">Fatta</button>`;
+  const btn = d.done || d.gar ? "" : d.usura ? `<button class="paybtn" data-go="#veicolo/${encodeURIComponent(d.vid)}/usura">Apri</button>` : d.usData ? `<button class="paybtn" data-usdo="${esc(d.vid)}|${esc(d.usData)}">Fatto</button>` : d.batt ? `<button class="paybtn" data-battok="${esc(d.vid)}">Ricaricata</button>` : d.patente ? `<button class="paybtn" data-pat="${esc(d.patId)}">Aggiorna</button>` : d.sospesa ? `<button class="paybtn" data-sosp="${esc(d.src)}">Riattiva</button>` : d.auto ? `<button class="paybtn" data-renew="${esc(d.vid)}/${esc(d.cat)}">Rinnova</button>` : `<button class="paybtn" data-dldone="${esc(d.id)}">Fatta</button>`;
   return `<div class="item${s.late ? " late" : s.soon ? " soon" : ""}" role="button" tabindex="0" data-dl="${esc(d.id)}">${calBox(d.date)}
     <div><div class="t1">${esc(d.cat)}${v ? " · " + esc(v.name) : ""}${d.patente && d.label ? " · " + esc(d.label) : ""}</div><div class="t2">${d.patente ? "Patente " + esc(catLabel(PATENTI().find(x => x.id === d.patId) || {})) : d.auto ? "dall'ultima spesa registrata" : esc(d.note || "promemoria")}</div>
     ${s.open ? `<div class="bar"><i style="width:${pct}%;background:var(--${s.late ? "crit" : s.soon ? "warn" : "accent"})"></i></div>` : ""}</div>
@@ -984,7 +1098,7 @@ const kmMap = vid => { const R = {}; GD().kmMensili.filter(r => r.vid === vid).f
 
 // vehicle illustration, drawn from shape and colours (replaces the photos)
 function vehArt(v) {
-  const c1 = (v && v.col1) || "#8a96a3", c2 = (v && v.col2) || "#16181b", f = (v && v.forma) || (v && v.type === "Moto" ? "Moto naked" : "Crossover");
+  const c1 = (v && v.col1) || "#8a96a3", c2 = (v && v.col2) || "#16181b", f = (v && v.forma) || (v && v.type === "Moto" ? "Moto naked" : isBici(v) ? "Bici" : "Crossover");
   const wheel = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#1d2025"/><circle cx="${x}" cy="${y}" r="${r * 0.48}" fill="#b8bec6"/><circle cx="${x}" cy="${y}" r="${r * 0.16}" fill="#5d646d"/>`;
   const out = 'stroke="#0003" stroke-width="1.2"';
   if (f === "Moto naked") return `<svg viewBox="0 0 160 96" aria-hidden="true"><ellipse cx="82" cy="86" rx="66" ry="4" fill="#0002"/>
@@ -997,6 +1111,14 @@ function vehArt(v) {
     <path d="M106 36 L116 26 L124 26" fill="none" stroke="#2a2d33" stroke-width="3" stroke-linecap="round"/>
     <path d="M112 40 L124 66" stroke="#9aa1aa" stroke-width="4"/>
     <circle cx="117" cy="36" r="5" fill="#f3d36b" stroke="#2a2d33" stroke-width="2"/></svg>`;
+  if (f === "Bici") { const w = x => `<circle cx="${x}" cy="62" r="21" fill="none" stroke="#1d2025" stroke-width="4"/><circle cx="${x}" cy="62" r="17.5" fill="none" stroke="#aeb5bd" stroke-width="1"/>${[0, 30, 60, 90, 120, 150].map(a => { const r = a * Math.PI / 180, dx = 17 * Math.cos(r), dy = 17 * Math.sin(r); return `<path d="M${(x - dx).toFixed(1)} ${(62 - dy).toFixed(1)} L${(x + dx).toFixed(1)} ${(62 + dy).toFixed(1)}" stroke="#aeb5bd" stroke-width=".8"/>`; }).join("")}<circle cx="${x}" cy="62" r="6" fill="none" stroke="#7c848e" stroke-width="1.6"/><circle cx="${x}" cy="62" r="3" fill="#4b5058"/>`;
+    return `<svg viewBox="0 0 160 96" aria-hidden="true"><ellipse cx="80" cy="86" rx="66" ry="4" fill="#0002"/>${w(38)}${w(122)}
+    <path d="M17 52 A23 23 0 0 1 50 41 M102 47 A23 23 0 0 1 135 42" fill="none" stroke="${c2}" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M38 62 L70 64 L58 30 Z" fill="none" stroke="${c1}" stroke-width="4" stroke-linejoin="round"/><path d="M60 34 L106 24" stroke="${c1}" stroke-width="5"/>
+    <path d="M70 64 L108 26" stroke="${c1}" stroke-width="9" stroke-linecap="round"/><path d="M76 55 L99 32" stroke="${c2}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M104 14 L108 27 L122 62" fill="none" stroke="${c2}" stroke-width="4" stroke-linejoin="round"/><path d="M96 13 L114 12" stroke="${c2}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M58 30 L54 18" stroke="${c2}" stroke-width="3"/><path d="M44 17 Q54 12 66 16 Q60 20 50 20 Z" fill="${c2}"/><circle cx="70" cy="64" r="7" fill="none" stroke="#4b5058" stroke-width="3"/><path d="M70 64 L78 73 M75 74 L82 73" stroke="#2a2d33" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="112" cy="24" r="3" fill="#f3d36b"/><rect x="24" y="33" width="4" height="4" rx="1" fill="#e2574c"/><path d="M26 35 L56 33" stroke="${c2}" stroke-width="2"/></svg>`; }
   const shapes = {
     "Crossover": { body: "M10 62 Q10 48 22 46 L44 42 Q56 26 74 24 L110 24 Q124 25 134 40 L148 44 Q154 46 154 56 L154 64 Q154 68 150 68 L14 68 Q10 68 10 62 Z",
       roof: "M74 24 L110 24 Q124 25 134 40 L128 42 Q120 30 110 29 L76 29 Q66 30 58 42 L44 42 Q56 26 74 24 Z",
@@ -1055,7 +1177,7 @@ ROUTES.veicoli = () => {
   const dl = openVehDl();
   const card = v => { const nd = dl.filter(d => d.vid === v.id); const late = nd.filter(d => dlState(d).late).length;
     return `<a class="ycard vcard" href="#veicolo/${encodeURIComponent(v.id)}"><div class="vart">${vehImg(v)}</div>
-      <div><h3>${esc(v.name)}</h3><div class="k">${esc([v.plate, v.carburante].filter(Boolean).join(" · "))}</div>${v.fascia ? `<span class="pill warn" style="margin-top:4px">${esc(v.fascia.toLowerCase())}</span>` : ""}</div>
+      <div><h3>${esc(v.name)}</h3><div class="k">${esc((isBici(v) ? [[v.marca, v.modello].filter(Boolean).join(" ") || BICI] : [v.plate, v.carburante]).filter(Boolean).join(" · "))}</div>${v.fascia ? `<span class="pill warn" style="margin-top:4px">${esc(v.fascia.toLowerCase())}</span>` : ""}</div>
       <div class="vstats"><span>Km<b class="num">${v.km ? nf(v.km) : "–"}</b></span><span>Spese ${y}<b class="num">${eur(vSpent(v.id, y))}</b></span>${statTerza(v)}</div>
       ${late ? `<span class="pill crit">${late} scadut${late === 1 ? "a" : "e"}</span>` : nd.length ? `<span class="pill warn">${nd.filter(d => dlState(d).soon).length || nd.length} in arrivo</span>` : '<span class="pill ok">in regola</span>'}</a>`; };
   return { title: "Veicoli", back: "home", tab: "home", html: `
@@ -1075,15 +1197,17 @@ ROUTES.veicoli = () => {
 const VTABS = [["scadenze", "Scadenze"], ["rifornimenti", "Ricariche e rifornimenti"], ["interventi", "Interventi"], ["spese", "Spese"], ["km", "Km"], ["note", "Note"], ["dati", "Dati"]];
 ROUTES.veicolo = arg => {
   const [id, tabArg] = arg.split("/"); const v = VH(id); if (!v) return ROUTES.veicoli();
-  const tab = tabArg || "scadenze"; const y = todayISO().slice(0, 4);
-  const el = v.carburante === "Elettrico";
-  const tabs = el ? VTABS.slice(0, 2).concat([["ricarica", "Calcolatore"]], VTABS.slice(2)) : VTABS;
+  const tab = tabArg || (isBici(v) ? "usura" : "scadenze"); const y = todayISO().slice(0, 4);
+  const bici = isBici(v), el = v.carburante === "Elettrico" && !bici;
+  const tabs = bici ? [VTABS[0], ["usura", "Manutenzione"]].concat(VTABS.slice(2)) : el ? VTABS.slice(0, 2).concat([["ricarica", "Calcolatore"]], VTABS.slice(2)) : VTABS;
   const seg = `<div class="seg" role="group">${tabs.map(([k, l]) => `<button aria-pressed="${k === tab}" data-go="#veicolo/${encodeURIComponent(v.id)}/${k}">${k === "rifornimenti" ? (el ? "Ricariche" : "Rifornimenti") : l}</button>`).join("")}</div>`;
   let body = "";
   if (tab === "scadenze") {
-    const all = [...GI(v.id, "deadline"), ...autoDeadlines().filter(d => d.vid === v.id)].sort((a, b) => a.done - b.done || a.date.localeCompare(b.date));
+    const all = [...GI(v.id, "deadline"), ...autoDeadlines().filter(d => d.vid === v.id), ...(bici ? biciDeadlines(v) : [])].sort((a, b) => a.done - b.done || a.date.localeCompare(b.date));
     body = `<button class="btn primary block" data-gadd="deadline">${IC.plus} Nuova scadenza</button>${all.length ? `<div class="list">${all.map(dlRow).join("")}</div>` : emptyBox("ok", "Nessuna scadenza per questo veicolo.")}`;
-  } else if (tab === "rifornimenti") {
+  } else if (tab === "usura" && bici) {
+    body = usuraView(v);
+  } else if (tab === "rifornimenti" && !bici) {
     if (el) {
       const r = elecRows(v.id); const tot = sum(r, x => x.total), kw = r.reduce((s, x) => s + (x.energia || 0), 0); const cs = r.filter(x => x.k100);
       const ce = cs.reduce((s, x) => s + x.energia, 0), cd = cs.reduce((s, x) => s + x.dkm, 0);
@@ -1101,7 +1225,7 @@ ROUTES.veicolo = arg => {
         <div class="list">${r.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).map(x => grow(x, [x.liters ? nf(x.liters, 2) + " l" : "", x.km ? nf(x.km) + " km" : "", x.kml ? nf(x.kml, 1) + " km/l" : "", x.pieno ? "pieno" : ""].filter(Boolean).join(" · "), x.total)).join("")}</div>`;
     }
   } else if (tab === "interventi" || tab === "spese") {
-    const CC = tab === "spese" ? CS : CI; const a = GI(v.id, "expense").filter(i => CC.includes(i.cat)).sort((x, z) => (z.date || "").localeCompare(x.date || ""));
+    const CC = bici ? (tab === "spese" ? CSB : CIB) : tab === "spese" ? CS : CI; const a = GI(v.id, "expense").filter(i => CC.includes(i.cat)).sort((x, z) => (z.date || "").localeCompare(x.date || ""));
     const cats = [...new Set(a.map(i => i.cat))];
     body = `<div class="kpis"><div class="kpi"><span>Totale</span><b class="num">${eur(sum(a, i => i.cost))}</b></div><div class="kpi"><span>Nel ${y}</span><b class="num">${eur(sum(a.filter(i => (i.date || "").startsWith(y)), i => i.cost))}</b></div><div class="kpi"><span>Voci</span><b class="num">${a.length}</b></div></div>
       <button class="btn primary block" data-gadd="${tab === "spese" ? "spese" : "interv"}">${IC.plus} ${tab === "spese" ? "Nuova spesa" : "Nuovo intervento"}</button>
@@ -1119,11 +1243,17 @@ ROUTES.veicolo = arg => {
     const a = GI(v.id, "note").sort((x, z) => (z.date || "").localeCompare(x.date || ""));
     body = `<button class="btn primary block" data-gadd="note">${IC.plus} Nuova nota</button>${a.length ? `<div class="list">${a.map(i => `<div class="item" role="button" tabindex="0" data-gedit="${esc(i.id)}" style="grid-template-columns:auto 1fr">${calBox(i.date)}<div class="t2" style="color:var(--ink);white-space:pre-wrap">${esc(i.text)}</div></div>`).join("")}</div>` : emptyBox("ask", "Nessuna nota.")}`;
   } else {
+    if (bici) {
+      const tb = r => `<div class="tblwrap"><table><tbody>${r.map(([k, x]) => `<tr><th style="width:46%">${k}</th><td>${x ? esc(x) : "–"}</td></tr>`).join("")}</tbody></table></div>`;
+      body = `<div class="sec-h"><h2>In caso di furto</h2><span class="small">per la denuncia</span></div>${tb(furtoRows(v))}<button class="btn block" data-furto="${esc(v.id)}">Copia questi dati</button>
+        <div class="sec-h"><h2>Altri dati</h2></div>${tb([["Proprietario", v.intestatario], ["Km attuali", v.km && nf(v.km)], ["Garanzia bici fino al", v.garFine && dmy(v.garFine)], ["Garanzia batteria fino al", v.battGar && dmy(v.battGar)], ["Capacità batteria", v.battWh && nf(v.battWh) + " Wh"]])}
+        <button class="btn primary block" data-editveh="${esc(v.id)}">Modifica bici</button>`;
+    } else {
     const rows = [["Tipo", v.type], ["Targa", v.plate], ["Intestatario", v.intestatario], ["Marca e modello", [v.marca, v.modello].filter(Boolean).join(" ")], ["Immatricolazione", v.immatricolazione && dmy(v.immatricolazione)], ["Acquisto", v.acquisto && dmy(v.acquisto)], ["Carburante", v.carburante], ["Km attuali", v.km && nf(v.km)], ["Telaio", v.telaio], ["ASI", v.asi ? ["Sì", v.crs && "CRS " + v.crs, v.asiData && "dal " + dmy(v.asiData)].filter(Boolean).join(" · ") : "No"], ["Gomme anteriori", [v.antStd, v.antAlt && "alt. " + v.antAlt].filter(Boolean).join(" · ")], ["Gomme posteriori", [v.postStd, v.postAlt && "alt. " + v.postAlt].filter(Boolean).join(" · ")], ["Dismissione", v.dismissione && dmy(v.dismissione)]];
-    body = `<div class="tblwrap"><table><tbody>${rows.map(([k, x]) => `<tr><th style="width:42%">${k}</th><td>${x ? esc(x) : "–"}</td></tr>`).join("")}</tbody></table></div><button class="btn primary block" data-editveh="${esc(v.id)}">Modifica veicolo</button>`;
+    body = `<div class="tblwrap"><table><tbody>${rows.map(([k, x]) => `<tr><th style="width:42%">${k}</th><td>${x ? esc(x) : "–"}</td></tr>`).join("")}</tbody></table></div><button class="btn primary block" data-editveh="${esc(v.id)}">Modifica veicolo</button>`; }
   }
   return { title: v.name, back: "veicoli", tab: "home", html: `
-    <div class="hero vhero"><button class="vart big" data-foto="${esc(v.id)}" aria-label="Cambia immagine">${vehImg(v)}<span class="vedit">${IC.cam}</span></button><div><h2>${esc(v.name)}</h2><div class="small">${esc([v.plate, v.carburante, v.km ? nf(v.km) + " km" : ""].filter(Boolean).join(" · "))}</div>
+    <div class="hero vhero"><button class="vart big" data-foto="${esc(v.id)}" aria-label="Cambia immagine">${vehImg(v)}<span class="vedit">${IC.cam}</span></button><div><h2>${esc(v.name)}</h2><div class="small">${esc([v.plate, bici ? BICI : v.carburante, v.km ? nf(v.km) + " km" : ""].filter(Boolean).join(" · "))}</div>
       <div style="margin-top:8px"><span class="pill acc">${eur(vSpent(v.id, y))} nel ${y}</span></div></div></div>
     ${seg}${body}` };
 };
@@ -1260,6 +1390,7 @@ addEventListener("input", e => { if (e.target.closest && e.target.closest(".rc[d
 addEventListener("change", e => { if (e.target.closest && e.target.closest(".rc[data-rcv]")) rcUpdate(); });
 
 function statTerza(v) {
+  if (isBici(v)) { const k = biciCosto(v); return `<span>Costo al km<b class="num">${k ? eur3(k.base) : "–"}</b></span>`; }
   const c = consumo(v);
   if (c === "n.d." && v.carburante === "Elettrico") { const r = GI(v.id, "fuel"), kw = r.reduce((s, x) => s + (x.energia || 0), 0); if (kw) return `<span>Medio<b class="num">${eur3(sum(r, x => x.total) / kw)}/kWh</b></span>`; }
   return `<span>Consumo<b class="num">${esc(c)}</b></span>`;
@@ -1294,14 +1425,15 @@ function costChart(rows, f) {
 // ---------------------------------------------------------------- garage forms
 // field: [key, label, type, options, showIfCats]; types: x text, n number, date, s select, t textarea, b checkbox, c componenti, d durata, q litri calcolati
 const EF = cats => [["cat", "Categoria", "s", cats], ["date", "Data", "date"], ["cost", "Importo €", "n"], ["scadenza", "Scadenza", "date", 0, ["Bollo", "Revisione"]],
-  ["km", "Chilometri", "n", 0, cats === CS ? ["Revisione", "Lavaggio", "Altro"] : 0], ["stagione", "Gomme montate", "s", ["", "Estive", "Invernali"], ["Gomme"]], ["condizione", "Condizione", "s", ["", "Nuove", "Usate"], ["Gomme"]],
+  ["km", "Chilometri", "n", 0, cats === CS || cats === CSB ? ["Revisione", "Lavaggio", "Altro", "Accessori"] : 0], ["stagione", "Gomme montate", "s", ["", "Estive", "Invernali"], ["Gomme"]], ["condizione", "Condizione", "s", ["", "Nuove", "Usate"], ["Gomme"]],
   ["fornitore", "Fornitore", "xf", 0, SUP], ["componenti", "Componenti", "c", 0, ["Tagliando", "Manutenzione"]], ["compagnia", "Compagnia", "xf", 0, ["Assicurazione"]],
   ["da", "Inizio copertura", "date", 0, ["Assicurazione"]], ["a", "Fine copertura", "date", 0, ["Assicurazione"]], ["np", "Numero polizza", "x", 0, ["Assicurazione"]], ["note", "Descrizione", "t"]];
 const GK = {
   fuelE: { s: "Ricarica", f: [["date", "Data", "date"], ["km", "Chilometri", "n"], ["corrente", "Corrente", "s", ["", "AC", "DC"]], ["potenza", "Potenza (kW)", "n"], ["tempo", "Durata", "d"], ["energia", "Energia (kWh)", "n"], ["fornitore", "Fornitore", "x"], ["total", "Importo €", "n"], ["note", "Note", "t"]] },
   fuel: { s: "Rifornimento", f: [["date", "Data", "date"], ["km", "Chilometri", "n"], ["total", "Importo €", "n"], ["prezzo", "Prezzo al litro €", "n"], ["liters", "Litri (calcolati)", "q"], ["pieno", "Pieno", "b"], ["note", "Note", "t"]] },
   deadline: { s: "Scadenza", f: [["cat", "Tipo", "s", CD], ["date", "Scadenza", "date"], ["cost", "Importo €", "n"], ["note", "Note", "t"]] },
-  interv: { s: "Intervento", f: EF(CI) }, spese: { s: "Spesa", f: EF(CS) },
+  interv: { s: "Intervento", f: EF(CI) }, spese: { s: "Spesa", f: EF(CS) }, intervB: { s: "Intervento", f: EF(CIB) }, speseB: { s: "Spesa", f: EF(CSB) },
+  deadlineB: { s: "Scadenza", f: [["cat", "Tipo", "s", CDB], ["date", "Scadenza", "date"], ["cost", "Importo €", "n"], ["note", "Note", "t"]] },
   note: { s: "Nota", f: [["date", "Data", "date"], ["text", "Testo", "t"]] }
 };
 const VF = [["name", "Nome", "x"], ["type", "Tipo", "s", ["Auto", "Moto"]], ["plate", "Targa", "x"], ["intestatario", "Intestatario", "x"], ["marca", "Marca", "x"], ["modello", "Modello", "x"],
@@ -1309,6 +1441,10 @@ const VF = [["name", "Nome", "x"], ["type", "Tipo", "s", ["Auto", "Moto"]], ["pl
   ["immatricolazione", "Immatricolazione", "date"], ["acquisto", "Acquisto", "date"], ["carburante", "Carburante", "s", ["Benzina", "Diesel", "Elettrico"]], ["batteria", "Batteria utilizzabile (kWh, solo elettriche)", "n"], ["maxAC", "Ricarica AC massima del veicolo (kW)", "n"], ["maxDC", "Ricarica DC massima del veicolo (kW)", "n"], ["t1080", "Tempo DC dal 10 all'80% dichiarato (minuti)", "n"], ["km", "Km attuali", "n"], ["telaio", "Numero di telaio", "x"],
   ["antStd", "Gomme anteriori (standard)", "x"], ["antAlt", "Gomme anteriori (alternativa)", "x"], ["postStd", "Gomme posteriori (standard)", "x"], ["postAlt", "Gomme posteriori (alternativa)", "x"],
   ["asi", "Iscritto ASI", "b"], ["crs", "CRS n°", "x"], ["asiData", "Data iscrizione ASI", "date"], ["storico", "Non più in uso (storico)", "b"], ["dismissione", "Data di dismissione", "date"]];
+// bici: campi propri (niente targa, bollo, revisione, carburante)
+const VFB = [["name", "Nome", "xf"], ["marca", "Marca", "x"], ["modello", "Modello", "x"], ["km", "Km attuali", "n"], ["intestatario", "Proprietario", "x"], ["acquisto", "Data di acquisto", "date"], ["prezzo", "Prezzo di acquisto €", "n"], ["negozio", "Negozio", "x"], ["garFine", "Garanzia fino al", "date"],
+  ["telaio", "Numero di telaio", "x"], ["chiave", "Codice chiave batteria", "x"], ["marcatura", "Marcatura o registro bici", "x"], ["colNome", "Colore", "x"], ["segni", "Segni particolari (adesivi, graffi, accessori)", "t"],
+  ["vista", "Nella scheda mostra", "s", ["Foto", "Disegno"]], ["col1", "Colore del telaio nel disegno", "col"], ["storico", "Non più in uso (storico)", "b"], ["dismissione", "Data di dismissione", "date"]];
 const PF = [["titolare", "Titolare", "xf"], ["numero", "Numero patente", "x"], ["catA", "Categoria A (moto)", "b"], ["catB", "Categoria B (auto)", "b"],
   ["altre", "Altre categorie (es. AM, A2, BE, C)", "xf"], ["rilascio", "Rilasciata il", "date"], ["scadenza", "Scadenza", "date"], ["punti", "Punti", "n"], ["note", "Note", "t"]];
 
@@ -1351,8 +1487,8 @@ function gForm(title, F, v, ok, del) {
 }
 function gItemForm(vid, kind, item, pre) {
   const v = VH(vid); const isNew = !item;
-  const key = kind === "fuel" && v && v.carburante === "Elettrico" ? "fuelE" : kind === "expense" ? (CI.includes(item.cat) ? "interv" : "spese") : kind;
-  const def = GK[key];
+  const key = kind === "fuel" && v && v.carburante === "Elettrico" ? "fuelE" : kind === "expense" ? (CI.includes(item.cat) || CIB.includes(item.cat) ? "interv" : "spese") : kind;
+  const def = (isBici(v) && GK[key + "B"]) || GK[key];
   const base = item || { id: gid7(), vid, kind: kind === "interv" || kind === "spese" ? "expense" : kind, date: todayISO(), ...(kind === "fuel" ? (v && v.carburante === "Elettrico" ? { fuel: "Elettrico" } : { pieno: true, fuel: v && v.carburante }) : {}), ...(kind === "deadline" ? { done: false } : {}), ...(pre || {}) };
   if (base.kind === "fuel" && base.prezzo == null && base.liters > 0 && base.total > 0) base.prezzo = Math.round(base.total / base.liters * 1000) / 1000;
   gForm((isNew ? (def.s === "Ricarica" || def.s === "Spesa" || def.s === "Scadenza" || def.s === "Nota" ? "Nuova " : "Nuovo ") + def.s.toLowerCase() : def.s) + (v ? " · " + v.name : ""), def.f, base,
@@ -1363,10 +1499,14 @@ function gItemForm(vid, kind, item, pre) {
       if (isNew && it.kind === "expense") confetti(); },
     isNew ? null : () => commit({ op: "gdelitem", id: base.id }, "Eliminato"));
 }
-function gVehForm(id) {
-  const v = id ? VH(id) : { id: gid7(), type: "Auto", forma: "Crossover", col1: "#8a96a3", col2: "#16181b", carburante: "Benzina" };
-  gForm(id ? "Modifica veicolo" : "Nuovo veicolo", VF, v, o => {
-    const it = Object.assign({}, v, o); it.plate = (it.plate || "").toUpperCase(); if (!it.colore) it.colore = it.col1;
+function newVehSheet() {
+  openSheet(`<h2>Che veicolo aggiungi?</h2><div class="stack">${["Auto", "Moto", BICI].map(t => `<button class="btn" data-newveh="${t}">${t}</button>`).join("")}<button class="btn" data-close>Annulla</button></div>`);
+}
+function gVehForm(id, tipo) {
+  const v = id ? VH(id) : tipo === BICI ? { id: gid7(), type: BICI, forma: "Bici", col1: "#2f7f9e", col2: "#1d2025", carburante: "Elettrico" } : tipo === "Moto" ? { id: gid7(), type: "Moto", forma: "Moto naked", col1: "#c8322b", col2: "#16181b", carburante: "Benzina" } : { id: gid7(), type: "Auto", forma: "Crossover", col1: "#8a96a3", col2: "#16181b", carburante: "Benzina" };
+  const bici = isBici(v);
+  gForm(bici ? (id ? "Modifica bici" : "Nuova bici elettrica") : id ? "Modifica veicolo" : "Nuovo veicolo", bici ? VFB : VF, v, o => {
+    const it = Object.assign({}, v, o); it.plate = (it.plate || "").toUpperCase(); if (!it.colore) it.colore = it.col1; if (bici) { VFB.forEach(([k]) => { if (it[k] === "" || it[k] === null) delete it[k]; }); if (!it.usura) it.usura = usuraDef(it); }
     if (!it.name) return toast("Scrivi il nome del veicolo");
     commit({ op: "gveh", item: it }, id ? "Salvato" : "Veicolo aggiunto"); if (!id) location.hash = "#veicolo/" + encodeURIComponent(it.id);
   }, id ? () => { commit({ op: "gdelveh", id }, "Veicolo eliminato"); location.hash = "#veicoli"; } : null);
@@ -1409,11 +1549,18 @@ function garageClick(t, e) {
   const ao = t.closest("[data-autook]"); if (ao) { const [vid, cat, date] = ao.dataset.autook.split("|"); closeSheet(); commit({ op: "gitem", item: { id: gid7(), vid, kind: "deadline", cat, date, done: true, note: "segnata come fatta" } }, "Fatta"); return null; }
   const pt = t.closest("[data-pat]"); if (pt) return st(patForm(pt.dataset.pat)) || null;
   const dl = t.closest("[data-dl]"); if (dl) { const id = dl.dataset.dl;
+    const bd = GD().vehicles.filter(isBici).flatMap(biciDeadlines).find(x => x.id === id);
+    if (bd) { if (bd.usura) location.hash = `#veicolo/${encodeURIComponent(bd.vid)}/usura`; else if (bd.usData) usuraSheet(bd.vid, bd.usData); else if (bd.batt || id.endsWith("battGar")) biciBatt(bd.vid); else gVehForm(bd.vid); return null; }
     if (id.startsWith("pat-")) return patForm(id.slice(4)) || null;
     if (id.startsWith("auto-")) { const ad = autoDeadlines().find(x => x.id === id); if (ad) autoSheet(ad); return null; }
     const src = id; const it = GD().items.find(i => i.id === src); if (it) gItemForm(it.vid, it.kind, it); return null; }
   const ge = t.closest("[data-gedit]"); if (ge) { const it = GD().items.find(i => i.id === ge.dataset.gedit); if (it) gItemForm(it.vid, it.kind, it); return null; }
-  if (t.closest("[data-addveh]")) return gVehForm() || null;
+  if (t.closest("[data-addveh]")) return newVehSheet() || null;
+  const nv = t.closest("[data-newveh]"); if (nv) return gVehForm(null, nv.dataset.newveh) || null;
+  const two = (k, f) => { const x = t.closest(`[data-${k}]`); if (!x) return false; st(); f(...x.dataset[k].split("|")); return true; };
+  if (two("usdo", usuraDone) || two("usok", usuraOk) || two("usedit", usuraEdit) || two("usnew", id => usuraEdit(id, null)) || two("bbatt", biciBatt) || two("us", usuraSheet)) return null;
+  if (two("battok", id => commit({ op: "gveh", item: Object.assign({}, VH(id), { battUlt: todayISO() }) }, "Ricarica segnata"))) return null;
+  if (two("furto", id => { const v = VH(id), tx = furtoRows(v).filter(r => r[1]).map(r => r.join(": ")).join("\n"); navigator.clipboard.writeText(tx).then(() => toast("Copiati"), () => toast("Non riesco a copiare")); })) return null;
   const fo = t.closest("[data-foto]"); if (fo) return fotoSheet(fo.dataset.foto) || null;
   if (t.closest("[data-fotopick]")) { $("#vfoto").click(); return null; }
   const vi = t.closest("[data-vista]"); if (vi) { const [id, vs] = vi.dataset.vista.split("|"); closeSheet(); commit({ op: "gveh", item: Object.assign({}, VH(id), { vista: vs }) }, vs === "Foto" ? "Mostro la foto" : "Mostro il disegno"); return null; }
@@ -1515,7 +1662,7 @@ function configForm() {
 function calcAvvisi() {
   const out = [];
   openItems(m => /^\d{4}-\d{2}-\d{2}$/.test(m.scadenza || "")).forEach(m => out.push({ id: "m-" + m.id, data: m.scadenza, titolo: m.voce || TIPI[m.tipo] || "Scadenza", dettagli: [caseNome(m.casa), TIPI[m.tipo], m.importo != null ? eur(m.importo) : ""].filter(Boolean).join(" · ") }));
-  if (S.data && S.data.garage) vehicleDeadlines(false).filter(d => !d.sospesa).forEach(d => { const v = VH(d.vid);
+  if (S.data && S.data.garage) vehicleDeadlines(false).filter(d => !d.sospesa && !d.usura).forEach(d => { const v = VH(d.vid);
     out.push({ id: "v-" + d.id, data: d.date, titolo: [d.cat, v && v.name, d.patente && d.label].filter(Boolean).join(" "), dettagli: [d.cost ? eur(d.cost) : "", d.note || ""].filter(Boolean).join(" · ") }); });
   return out.sort((a, b) => a.data.localeCompare(b.data) || a.id.localeCompare(b.id));
 }
@@ -1644,7 +1791,7 @@ document.addEventListener("keydown", e => {
   const tabs = { 1: "#home", 2: "#scadenze", 3: "#movimenti", 4: "#impostazioni" }; if (tabs[k]) { e.preventDefault(); location.hash = tabs[k]; }
 });
 let rsT = 0; addEventListener("resize", () => { clearTimeout(rsT); rsT = setTimeout(() => { const w = CW(); if (S.data && Math.abs(w - (S.lastCW || w)) > 40) render(); S.lastCW = w; }, 200); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-edit],[data-gedit],[data-dl]")) { e.preventDefault(); e.target.click(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-edit],[data-gedit],[data-dl],[data-us]")) { e.preventDefault(); e.target.click(); } });
 document.addEventListener("change", e => {
   const t = e.target;
   if (t.dataset.prom) { const p = S.data.promemoria.find(x => x.id === t.dataset.prom); if (p) commit({ op: "prom", item: Object.assign({}, p, { fatto: t.checked }) }, t.checked ? "Risolta" : "Riaperta"); }

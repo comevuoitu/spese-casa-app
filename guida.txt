@@ -2,7 +2,7 @@
 
 **Indirizzo dell'app:** https://comevuoitu.github.io/spese-casa-app/
 
-Versione della guida: 2.3. Vale per l'app 2.3 e per lo script 1.7. English version: in the app, Impostazioni, "Guida", then "English" (file `guide.txt`).
+Versione della guida: 2.4. Vale per l'app 2.4 e per lo script 1.7. English version: in the app, Impostazioni, "Guida", then "English" (file `guide.txt`).
 
 Questa guida è scritta per essere seguita da una persona oppure da un assistente AI che aiuta una persona. Ogni passaggio dice cosa fare, cosa si deve vedere alla fine e cosa fare se non succede. I nomi dei pulsanti sono scritti come compaiono sullo schermo, in italiano e, tra parentesi, in inglese, perché Google può mostrare l'una o l'altra lingua.
 
@@ -222,6 +222,18 @@ Nella scheda di un'auto elettrica (Veicoli, poi l'auto) c'è la sezione **Calcol
 - Con **Curva di ricarica realistica** la potenza cala verso il 100% (in DC dopo il 50% circa), come succede davvero. Il grafico mostra la curva usata.
 - Il prezzo proposto è la media delle tue ricariche dell'ultimo anno (AC o DC) oppure, per l'AC, il costo medio della luce di casa. Puoi scriverne uno diverso.
 - È una stima: la curva vera cambia da auto ad auto e con la temperatura.
+
+## Bici elettrica
+
+In **Veicoli** tocca **Nuovo veicolo**, poi **Bici elettrica**. Bastano nome e km attuali; il resto si può aggiungere dopo.
+
+- **Manutenzione:** ogni componente mostra i km fatti e quanti ne mancano al prossimo controllo. All'inizio l'app considera tutto originale. Se un pezzo è già stato cambiato, toccalo, poi **Modifica intervallo**, e scrivi a quanti km.
+- **Quando cambi un pezzo:** tocca la riga, poi **Cambiato: registra l'intervento**. L'app salva la spesa negli Interventi e fa ripartire il conto. Lo stesso succede se in un nuovo intervento scrivi un componente con lo stesso nome.
+- **Se il pezzo è ancora buono:** tocca **Controllato, va ancora bene** e scegli tra quanti km ricontrollare.
+- Gli intervalli sono indicativi: modificali in base alla tua bici. Per i freni conta lo spessore delle pastiglie, non solo i km.
+- **Aggiorna i km** ogni tanto: gli avvisi dipendono da quello. I controlli a km compaiono tra le scadenze dell'app, ma non nel Google Calendar, perché non hanno una data certa.
+- **Batteria:** capacità, garanzia e, se tieni la bici ferma, un promemoria per ricaricarla ogni 1 o 2 mesi.
+- **Dati:** numero di telaio, codice della chiave, marcatura e segni particolari, con **Copia questi dati** per la denuncia in caso di furto.
 
 ## Segnalare un problema
 

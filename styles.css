@@ -223,7 +223,7 @@ canvas.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 80; 
 .grid3 .tile.t-car .ill svg { width: 92%; }
 .vcards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .vcard { align-content: start; }
-.vart { border-radius: 14px; aspect-ratio: 1.7; display: grid; place-items: center; }
+.vart { border-radius: 14px; aspect-ratio: 1.7; display: grid; grid-template-rows: minmax(0, 100%); place-items: center; }
 .vart svg { width: 88%; height: 88%; }
 .vhero { grid-template-columns: 132px 1fr; }
 .vhero .vart { width: 132px; }
@@ -340,3 +340,7 @@ body.dropping::after { content: "Rilascia qui la bolletta PDF"; position: fixed;
 .rcbat span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; font-size: 18px; color: var(--ink); text-shadow: 0 0 6px var(--surface); }
 .rc .battrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .rc .battrow .t1 { font-weight: 700; }
+
+/* bici: manutenzione a km */
+.item.usrow { grid-template-columns: minmax(0, 1fr) auto; }
+.usrow .pill { white-space: nowrap; }

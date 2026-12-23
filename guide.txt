@@ -2,7 +2,7 @@
 
 **App address:** https://comevuoitu.github.io/spese-casa-app/
 
-Guide version: 2.3. It applies to app version 2.3 and to script version 1.7. Versione italiana: nell'app, Impostazioni, "Guida" (file `guida.txt`).
+Guide version: 2.4. It applies to app version 2.4 and to script version 1.7. Versione italiana: nell'app, Impostazioni, "Guida" (file `guida.txt`).
 
 This guide is written to be followed by a person or by an AI assistant helping a person. Each step says what to do, what you should see at the end, and what to do if that does not happen.
 
@@ -226,6 +226,18 @@ In the page of an electric car (Veicoli, then the car) there is a **Calcolatore*
 - With **Curva di ricarica realistica** (Realistic charging curve) the power drops towards 100% (in DC after about 50%), as it really does. The chart shows the curve used.
 - The suggested price is the average of your charges in the last year (AC or DC) or, for AC, the average cost of your home electricity. You can type a different one.
 - It is an estimate: the real curve changes from car to car and with temperature.
+
+## Electric bike
+
+In **Veicoli** (Vehicles) tap **Nuovo veicolo** (New vehicle), then **Bici elettrica** (Electric bike). A name and the current km are enough; the rest can be added later.
+
+- **Manutenzione** (Maintenance): each part shows the km done and how many are left until the next check. At first the app treats every part as original. If a part has already been replaced, tap it, then **Modifica intervallo** (Edit interval), and enter at how many km.
+- **When you replace a part:** tap the row, then **Cambiato: registra l'intervento** (Replaced: record the job). The app saves the cost under Interventi and restarts the count. The same happens if a new job lists a part with the same name.
+- **If the part is still good:** tap **Controllato, va ancora bene** (Checked, still fine) and choose after how many km to check again.
+- Intervals are indicative: change them to suit your bike. For brakes, pad thickness matters, not just km.
+- Use **Aggiorna i km** (Update km) now and then: the alerts depend on it. Km-based checks appear among the app's deadlines but not in Google Calendar, because they have no fixed date.
+- **Batteria** (Battery): capacity, warranty and, if the bike stands unused, a reminder to charge it every 1 or 2 months.
+- **Dati** (Details): frame number, key code, marking and distinguishing features, with **Copia questi dati** (Copy these details) for a theft report.
 
 ## Reporting a problem
 
