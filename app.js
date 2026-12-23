@@ -10,7 +10,7 @@
 /* Spese di casa: PWA. Data live in Google Drive (dati.json) through a personal Apps Script; a Google Sheet copy is rebuilt after each change. */
 
 // ---------------------------------------------------------------- config & state
-const VERSION = "2.4";
+const VERSION = "2.4.1";
 const LS = { cfg: "spese.cfg", cache: "spese.cache" };
 const TEST = window.SPESE_TEST || null;
 // "Segnala un problema": the app author's Google Form, shown inside the app. Answers go to the author's sheet.
@@ -162,26 +162,31 @@ async function downloadData() {
   if (j.sheetUrl) S.sheetUrl = j.sheetUrl;
   return { data: j.data, etag: j.rev };
 }
-async function flush(retry = 0) {
+// One save at a time. What is added while a save is on its way stays in the list and goes with the next one: only the changes
+// that were really sent are taken off it. (Before 2.4.1 the whole list was emptied, and a change added meanwhile could be lost.)
+async function flush() {
   if (TEST) { S.pending = []; setSync("ok"); return; }
-  if (!S.pending.length) return;
+  if (S.inVolo || !S.pending.length) return;
   if (!navigator.onLine) { setSync("offline"); return; }
-  setSync("saving");
+  S.inVolo = true; setSync("saving");
   try {
-    S.data.avvisi = calcAvvisi();
-    const j = await api("save", { baseRev: S.etag, data: S.data });
-    if (j.conflict && retry < 2) {             // changed on another device: take theirs and replay our edits
-      S.data = j.data; S.etag = j.rev;
-      S.pending.forEach(op => apply(S.data, op));
-      return flush(retry + 1);
+    let conflitti = 0;
+    while (S.pending.length) {
+      S.data.avvisi = calcAvvisi();
+      const lista = S.pending, n = lista.length, j = await api("save", { baseRev: S.etag, data: S.data });
+      if (j.conflict) {                        // changed on another device: take theirs and replay our edits
+        if (++conflitti > 3) throw new Error("Troppi salvataggi insieme, riprovo");
+        S.data = j.data; S.etag = j.rev; S.pending.forEach(op => apply(S.data, op)); persistCache(); continue;
+      }
+      if (!j.ok) throw new Error("Salvataggio non riuscito");
+      if (S.pending === lista) { S.etag = j.rev; S.pending = lista.slice(n); } // otherwise a backup was restored meanwhile
+      conflitti = 0; persistCache();
     }
-    if (!j.ok) throw new Error("Salvataggio non riuscito");
-    S.etag = j.rev; S.pending = []; persistCache(); setSync("ok"); render();
-    scheduleSheet();
+    setSync("ok"); render(); scheduleSheet();
   } catch (e) {
     setSync(e.setup ? "setup" : "err");
     if (!e.setup) setTimeout(() => flush(), 20000);
-  }
+  } finally { S.inVolo = false; }
 }
 function scheduleSheet() { clearTimeout(S.excelTimer); S.excelTimer = setTimeout(() => updateSheet(false), 5000); }
 async function updateSheet(manual) {
@@ -851,7 +856,7 @@ async function listBackups() {
 }
 async function doRestore(payload, label) {
   if (TEST) return toast("In prova non si ripristina");
-  if (S.pending.length) return toast("Aspetta che l'ultima modifica sia salvata");
+  if (S.pending.length || S.inVolo) return toast("Aspetta che l'ultima modifica sia salvata");
   try {
     toast("Ripristino…");
     const j = await api("restore", payload);
@@ -1804,7 +1809,7 @@ document.addEventListener("change", e => {
 let qT; document.addEventListener("input", e => { if (e.target.id === "q") { Q.q = e.target.value; clearTimeout(qT); qT = setTimeout(() => { const p = e.target.selectionStart; render(); const q = $("#q"); if (q) { q.focus(); q.setSelectionRange(p, p); } }, 250); } });
 window.addEventListener("hashchange", () => { closeSheet(); render(); window.scrollTo(0, 0); });
 window.addEventListener("online", () => flush());
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.data && !TEST && !S.pending.length) refresh(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { if (S.pending.length) { clearTimeout(S.flushTimer); flush(); } return; } if (document.visibilityState === "visible" && S.data && !TEST && !S.pending.length) refresh(); });
 
 // ---------------------------------------------------------------- start
 function screen(html) { $("#title").textContent = "Spese di casa"; $("#back").hidden = true; $("#app").innerHTML = `<div class="center"><div class="box">${html}</div></div>`; }
@@ -1845,10 +1850,16 @@ function showImport() {
     } catch (e) { toast(e.message); }
   };
 }
+let recuperato = false;
 async function refresh() {
   try {
-    const remote = await downloadData();
-    if (remote.etag !== S.etag || !S.data) { S.data = remote.data; S.etag = remote.etag; S.pending.forEach(op => apply(S.data, op)); persistCache(); render(); }
+    const prima = S.etag, remote = await downloadData();
+    // same version on Drive but this device has something newer: a change that an older app version took off the list without sending it
+    if (S.data && !recuperato && remote.etag === S.etag && !S.pending.length && !S.inVolo && (S.data.aggiornato || "") > (remote.data.aggiornato || "")) { S.pending.push({ op: "avvisi" }); persistCache(); }
+    recuperato = true;
+    // if a save went through while this was loading, the answer is older than what is here: a higher number is newer,
+    // a lower one is taken only if nothing was saved meanwhile (the script was installed again and counts from the start)
+    if (!S.data || remote.etag > S.etag || (remote.etag !== S.etag && !S.inVolo && S.etag === prima)) { S.data = remote.data; S.etag = remote.etag; S.pending.forEach(op => apply(S.data, op)); persistCache(); render(); }
     if (S.pending.length) flush(); else setSync("ok");
   } catch (e) {
     if (e.notFound) return showImport();

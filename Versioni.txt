@@ -2,6 +2,12 @@ SPESE DI CASA - STORICO DELLE VERSIONI
 
 Accanto a ogni versione è indicato se va aggiornato anche lo script su Google (Code.gs).
 
+2.4.1 (23/12/2026)
+- Corretto un errore importante: una modifica fatta mentre l'app stava ancora salvando quella precedente poteva andare persa. Ora ogni modifica resta in lista finché Google non conferma di averla salvata. Aggiorna l'app su tutti i dispositivi.
+- Se su un dispositivo è rimasta una modifica non inviata per questo errore, l'app la manda al primo avvio, quando è ancora possibile.
+- Quando esci dall'app, le modifiche in attesa partono subito.
+- Script Google: non serve aggiornarlo (resta la versione 1.7).
+
 2.4 (23/12/2026)
 - Nuovo tipo di veicolo: bici elettrica, con il suo disegno e i suoi dati. Niente targa, bollo, revisione e carburante; l'assicurazione è facoltativa. "Nuovo veicolo" ora chiede prima il tipo: Auto, Moto o Bici elettrica.
 - Manutenzione a chilometri: pastiglie dei freni, catena, pignoni, copertoni, cavi e controllo generale, ognuno con i km fatti, quanti ne mancano e una stima del mese. Quando cambi un pezzo lo registri con un tocco e il conto riparte; se è ancora buono, "Controllato, va ancora bene" rimanda l'avviso. Intervalli modificabili, componenti da aggiungere o togliere.
