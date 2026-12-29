@@ -344,3 +344,7 @@ body.dropping::after { content: "Rilascia qui la bolletta PDF"; position: fixed;
 /* bici: manutenzione a km */
 .item.usrow { grid-template-columns: minmax(0, 1fr) auto; }
 .usrow .pill { white-space: nowrap; }
+
+/* forniture archiviate */
+.archlink { margin: -2px 4px 14px; }
+.archlink a { color: var(--accent); font-weight: 600; display: inline-block; padding: 6px 2px; }

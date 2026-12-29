@@ -2,7 +2,7 @@
 
 **App address:** https://comevuoitu.github.io/spese-casa-app/
 
-Guide version: 2.4.1. It applies to app version 2.4.1 and to script version 1.7. Versione italiana: nell'app, Impostazioni, "Guida" (file `guida.txt`).
+Guide version: 2.5. It applies to app version 2.5 and to script version 1.7. Versione italiana: nell'app, Impostazioni, "Guida" (file `guida.txt`).
 
 This guide is written to be followed by a person or by an AI assistant helping a person. Each step says what to do, what you should see at the end, and what to do if that does not happen.
 
@@ -206,6 +206,17 @@ Good to know:
 - If the bill is already in the app (same invoice number), the app opens the existing one instead of creating a new one.
 - **Read only:** the PDF is read on your device and is not saved or sent anywhere. Keep your PDFs wherever you like.
 - Scanned PDFs (photos of paper) contain no text and cannot be read.
+
+## Archiving a supply you no longer use
+
+If you close electricity, gas or internet, for example because you had the gas removed:
+
+1. Open the supply from the home page, scroll to the bottom and tap **Archivia questa fornitura** (Archive this supply).
+2. Choose the closing date and, if you like, a note (for example the final reading). Tap **Archivia** (Archive).
+
+The supply disappears from the home page. Under the active supplies you see **In archivio** (Archived): from there you can open its history, with the total spent, consumption and a table by year. Nothing is deleted: bills stay among the entries, in the Excel file and in the Google Sheet, and unpaid ones stay among the deadlines.
+
+If a last bill arrives, open the archived supply and tap **Bolletta finale** (Final bill). To undo, tap **Riattiva** (Reactivate).
 
 ## Suspending an insurance policy
 

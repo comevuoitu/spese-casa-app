@@ -2,6 +2,11 @@ SPESE DI CASA - STORICO DELLE VERSIONI
 
 Accanto a ogni versione è indicato se va aggiornato anche lo script su Google (Code.gs).
 
+2.5 (29/12/2026)
+- Archivio delle forniture: luce, gas o internet che non usi più si possono archiviare (apri la fornitura, in fondo "Archivia questa fornitura"). Spariscono dalla pagina iniziale e restano nel link "In archivio", con totale speso, consumi e tabella per anno.
+- Le bollette archiviate restano nei movimenti, nell'Excel e nel foglio Google. Quelle ancora da pagare restano nelle scadenze. Si può aggiungere la bolletta finale e riattivare la fornitura in ogni momento.
+- Script Google: non serve aggiornarlo (resta la versione 1.7).
+
 2.4.1 (23/12/2026)
 - Corretto un errore importante: una modifica fatta mentre l'app stava ancora salvando quella precedente poteva andare persa. Ora ogni modifica resta in lista finché Google non conferma di averla salvata. Aggiorna l'app su tutti i dispositivi.
 - Se su un dispositivo è rimasta una modifica non inviata per questo errore, l'app la manda al primo avvio, quando è ancora possibile.

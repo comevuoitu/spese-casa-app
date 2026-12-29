@@ -10,7 +10,7 @@
 /* Spese di casa: PWA. Data live in Google Drive (dati.json) through a personal Apps Script; a Google Sheet copy is rebuilt after each change. */
 
 // ---------------------------------------------------------------- config & state
-const VERSION = "2.4.1";
+const VERSION = "2.5";
 const LS = { cfg: "spese.cfg", cache: "spese.cache" };
 const TEST = window.SPESE_TEST || null;
 // "Segnala un problema": the app author's Google Form, shown inside the app. Answers go to the author's sheet.
@@ -376,8 +376,9 @@ ROUTES.home = () => {
   else st = `<a class="status ok" href="#scadenze/tutte"><div class="ill">${ART.ok}</div><div><div class="big">Tutto in regola</div><div>Nessun pagamento nei prossimi 30 giorni</div></div>${IC.chev}</a>`;
   const casaOpen = open.filter(m => m.casa === "casa1"), boxOpen = open.filter(m => m.casa === "box1");
   const badge = a => { const l = a.filter(m => stato(m).late).length, s = a.filter(m => stato(m).soon).length; return l ? `<span class="pill crit badge">${l} scadut${l === 1 ? "a" : "e"}</span>` : s ? `<span class="pill warn badge">${s} in arrivo</span>` : ""; };
-  const last = t => M().filter(m => m.tipo === t && m.casa !== "altre" && m.dal).sort((a, b) => b.dal.localeCompare(a.dal))[0];
+  const last = t => M().filter(m => m.tipo === t && m.casa !== "altre" && m.dal && !arch(t, m.casa)).sort((a, b) => b.dal.localeCompare(a.dal))[0];
   const ut = (t, cls, art, name) => { const l = last(t); return `<a class="tile ${cls}" href="#utenza/${t}"><div class="ill">${ART[art]}</div><h3>${name}</h3><div class="sub num">${l ? eur(l.importo) : "–"}</div></a>`; };
+  const utVis = [["luce", "t-luce", "luce", "Luce"], ["gas", "t-gas", "gas", "Gas"], ["internet", "t-net", "net", "Internet"]].filter(u => utAttiva(u[0])), utArch = utArchiviate();
   const prom = S.data.promemoria.filter(p => !p.fatto).length;
   return { title: "Spese di casa", tab: "home", html: `
     ${st}
@@ -386,8 +387,9 @@ ROUTES.home = () => {
       ${hasBox() ? `<a class="tile t-box" href="#casa/box1">${badge(boxOpen)}<div class="ill">${ART.box}</div><h3>${esc(caseNome("box1"))}</h3><div class="sub">${caseAddr("box1") ? esc(caseAddr("box1")) + " · " : ""}${boxOpen.length ? eur(sum(boxOpen, m => m.importo)) + " da pagare" : "nulla da pagare"}</div></a>` : ""}
     </div>
     ${vehTile()}
-    <div class="sec-h"><h2>Forniture</h2><span class="small">ultima bolletta</span></div>
-    <div class="grid3">${ut("luce", "t-luce", "luce", "Luce")}${ut("gas", "t-gas", "gas", "Gas")}${ut("internet", "t-net", "net", "Internet")}</div>
+    ${utVis.length ? `<div class="sec-h"><h2>Forniture</h2><span class="small">ultima bolletta</span></div>
+    <div class="grid3"${utVis.length < 3 ? ` style="grid-template-columns:repeat(${Math.max(2, utVis.length)},minmax(0,1fr))"` : ""}>${utVis.map(u => ut(...u)).join("")}</div>` : ""}
+    ${utArch.length ? `<div class="archlink small">In archivio: ${utArch.map(([t, c]) => `<a href="#utenza/${t}${t === "luce" ? "/" + c : ""}">${esc(utNome(t, c))}</a>`).join(", ")}</div>` : ""}
     <div class="grid3">
       <a class="tile t-tax" href="#tasse"><div class="ill">${ART.tasse}</div><h3>Tasse</h3><div class="sub">TARI e IMU</div></a>
       <a class="tile t-work" href="#lavori"><div class="ill">${ART.lavori}</div><h3>Lavori</h3><div class="sub">e detrazioni</div></a>
@@ -418,7 +420,7 @@ ROUTES.casa = casa => {
     <div class="actions"><button class="btn${gs.length ? "" : " primary"}" data-newgest="${esc(casa)}">${IC.plus} Nuova gestione</button></div>
     ${isBox ? `<div class="sec-h"><h2>Spese extra</h2><span class="small num">${eur(sum(extra, m => m.importo))}</span></div><div class="list">${extra.map(m => itemRow(m, { date: x => x.data || x.dataPag })).join("") || ""}</div>
       <div class="grid3"><a class="tile t-luce" href="#utenza/luce/box1"><div class="ill">${ART.luce}</div><h3>Luce box</h3><div class="sub">wallbox</div></a><a class="tile t-car" href="#veicoli" style="grid-column:span 2"><div class="ill">${vehImg(GD().vehicles.filter(v => !v.storico)[0])}</div><h3>Veicoli</h3><div class="sub">cosa c'è nel box</div></a></div>`
-    : `<div class="grid3"><a class="tile t-tax" href="#tasse"><div class="ill">${ART.tasse}</div><h3>Tasse</h3><div class="sub">TARI e IMU</div></a><a class="tile t-work" href="#lavori"><div class="ill">${ART.lavori}</div><h3>Lavori</h3><div class="sub">e detrazioni</div></a><a class="tile t-luce" href="#utenza/luce"><div class="ill">${ART.luce}</div><h3>Bollette</h3><div class="sub">luce, gas, rete</div></a></div>`}` };
+    : `<div class="grid3"><a class="tile t-tax" href="#tasse"><div class="ill">${ART.tasse}</div><h3>Tasse</h3><div class="sub">TARI e IMU</div></a><a class="tile t-work" href="#lavori"><div class="ill">${ART.lavori}</div><h3>Lavori</h3><div class="sub">e detrazioni</div></a><a class="tile t-luce" href="#utenza/luce"><div class="ill">${ART.luce}</div><h3>Bollette</h3><div class="sub">${[["luce", "luce"], ["gas", "gas"], ["internet", "rete"]].filter(x => utAttiva(x[0])).map(x => x[1]).join(", ") || "archivio"}</div></a></div>`}` };
 };
 
 ROUTES.gestione = id => {
@@ -442,6 +444,41 @@ ROUTES.gestione = id => {
     <div class="actions"><button class="btn" data-addrata="${esc(g.id)}">${IC.plus} Aggiungi rata</button><button class="btn" data-editgest="${esc(g.id)}">Aggiorna consuntivo</button><button class="btn" data-defgest="${esc(g.id)}">Modifica gestione</button><button class="btn primary" data-xlsgest="${esc(g.id)}">${IC.dl} Excel della gestione</button></div>` };
 };
 
+// forniture archiviate: config.archivio = { "gas/casa1": { dal, nota } }. Le bollette restano tra i movimenti: cambia solo cosa si vede.
+const UT_N = { luce: "Luce", gas: "Gas", internet: "Internet" };
+const utKey = (tipo, casa) => tipo + "/" + (tipo === "luce" ? casa || "casa1" : "casa1");
+const arch = (tipo, casa) => (CFG().archivio || {})[utKey(tipo, casa)] || null;
+const utLuoghi = tipo => tipo === "luce" && hasBox() ? ["casa1", "box1"] : ["casa1"];
+const utAttiva = tipo => utLuoghi(tipo).some(c => !arch(tipo, c));
+const utNome = (tipo, casa) => UT_N[tipo] + (tipo === "luce" ? (casa === "box1" ? " del box" : hasBox() ? " di casa" : "") : "");
+const utArchiviate = () => Object.keys(UT_N).flatMap(t => utLuoghi(t).filter(c => arch(t, c)).map(c => [t, c]));
+function archForm(k) {
+  const [tipo, casa] = k.split("/"), a = arch(tipo, casa), last = M().filter(m => m.tipo === tipo && m.casa === casa && m.al).map(m => m.al).sort().pop();
+  const aperte = openItems(m => m.tipo === tipo && m.casa === casa).length;
+  openSheet(`<h2>${a ? "Modifica archivio" : "Archivia"}: ${esc(utNome(tipo, casa).toLowerCase())}</h2><form class="form" id="af">
+    <div class="small full">La fornitura sparisce dalla pagina iniziale e finisce nell'archivio. Bollette, grafici ed Excel restano come sono e puoi riattivarla quando vuoi.${aperte ? ` <b>${aperte === 1 ? "C'è ancora 1 bolletta da pagare: resta" : `Ci sono ancora ${aperte} bollette da pagare: restano`} nelle scadenze.</b>` : ""}</div>
+    <label class="full">Chiusa dal<input type="date" id="a-dal" value="${esc(a ? a.dal || "" : last && daysTo(last) > 0 ? last : todayISO())}" required></label>
+    <label class="full">Nota (facoltativa)<input id="a-nota" value="${esc(a ? a.nota || "" : "")}" placeholder="es. contatore tolto, lettura finale 1234"></label>
+    <div class="actions full"><button type="button" class="btn" data-close>Annulla</button><button class="btn primary">${a ? "Salva" : "Archivia"}</button></div></form>`);
+  $("#af").onsubmit = e => { e.preventDefault(); const x = { dal: val("a-dal") }; if (val("a-nota")) x.nota = val("a-nota"); closeSheet(); archSave(k, x, a ? "Salvato" : "Archiviata"); };
+}
+function archSave(k, x, msg) {
+  const c = JSON.parse(JSON.stringify(CFG())); c.archivio = Object.assign({}, c.archivio); if (x) c.archivio[k] = x; else delete c.archivio[k];
+  if (!Object.keys(c.archivio).length) delete c.archivio;
+  commit({ op: "config", config: c }, msg); window.scrollTo(0, 0);
+}
+// storico di una fornitura chiusa: totali e tabella per anno (anno di fine periodo della bolletta)
+function archNote(bills, a) {
+  const ap = bills.filter(b => stato(b).open);
+  return `<div class="pdfnote" style="margin:0 0 12px"><b>Archiviata, chiusa dal ${dmy(a.dal)}.</b>${a.nota ? " " + esc(a.nota) : ""}${ap.length ? `<br>${ap.length === 1 ? "1 bolletta ancora da pagare" : ap.length + " bollette ancora da pagare"}: ${eur(sum(ap, b => b.importo))}.` : ""}</div>`;
+}
+function archView(bills, unit) {
+  const y = {}; bills.forEach(b => { const k = (b.al || b.dal || b.data || b.scadenza || "").slice(0, 4) || "–"; const r = y[k] = y[k] || { n: 0, e: 0, c: 0 }; r.n++; r.e += b.importo || 0; r.c += b.consumo || 0; });
+  const tot = sum(bills, b => b.importo), cons = sum(bills, b => b.consumo), dal = bills.map(b => b.dal).filter(Boolean).sort()[0];
+  const riga = (k, r, c = "") => `<tr${c}><td>${k}</td><td class="n">${r.n}</td>${unit ? `<td class="n">${nf(r.c, 0)}</td>` : ""}<td class="n">${eur(r.e)}</td></tr>`;
+  return `<div class="kpis"><div class="kpi"><span>Speso in tutto</span><b class="num">${eur(tot)}</b></div><div class="kpi"><span>${unit ? "Consumo totale" : "Bollette"}</span><b class="num">${unit ? nf(cons, 0) + " " + unit : bills.length}</b></div><div class="kpi"><span>Prima bolletta</span><b class="num">${dal ? MESI[+dal.slice(5, 7) - 1] + " " + dal.slice(0, 4) : "–"}</b></div></div>
+    ${bills.length ? `<div class="sec-h"><h2>Per anno</h2></div><div class="tblwrap"><table><thead><tr><th>Anno</th><th class="n">Bollette</th>${unit ? `<th class="n">${unit}</th>` : ""}<th class="n">Totale</th></tr></thead><tbody>${Object.keys(y).sort().reverse().map(k => riga(k, y[k])).join("")}${riga("Totale", { n: bills.length, e: tot, c: cons }, ' class="tot"')}</tbody></table></div>` : ""}`;
+}
 ROUTES.utenza = arg => {
   const [tipo, casaArg] = arg.split("/");
   const casa = tipo === "luce" ? (casaArg || "casa1") : "casa1";
@@ -468,18 +505,20 @@ ROUTES.utenza = arg => {
     </svg><div class="small" style="padding:0 6px 6px">Costo ogni 30 giorni, ultime ${ch.length} bollette</div></div>`;
   }
   const seg = tipo === "luce" && hasBox() ? `<div class="seg" role="group"><button aria-pressed="${casa === "casa1"}" data-go="#utenza/luce/casa1">Casa</button><button aria-pressed="${casa === "box1"}" data-go="#utenza/luce/box1">Box (wallbox)</button></div>` : "";
-  const tabsU = `<div class="seg" role="group">${["luce", "gas", "internet"].map(t => `<button aria-pressed="${t === tipo}" data-go="#utenza/${t}">${{ luce: "Luce", gas: "Gas", internet: "Internet" }[t]}</button>`).join("")}</div>`;
+  const ar = arch(tipo, casa), vis = Object.keys(UT_N).filter(t => utAttiva(t) || t === tipo);
+  const tabsU = vis.length < 2 ? "" : `<div class="seg" role="group">${vis.map(t => `<button aria-pressed="${t === tipo}" data-go="#utenza/${t}">${{ luce: "Luce", gas: "Gas", internet: "Internet" }[t]}</button>`).join("")}</div>`;
   return { title: name + (tipo === "luce" && casa === "box1" ? " box" : ""), back: "home", tab: "home", html: `
     ${tabsU}
     <div class="hero"><div class="ill" style="background:${{ luce: "linear-gradient(160deg,#fff3cf,#fffaf0)", gas: "linear-gradient(160deg,#ffe4dc,#fff5f1)", internet: "linear-gradient(160deg,#e1f5ef,#f3fbf8)" }[tipo]}">${ART[art]}</div>
       <div><h2>${name}${tipo === "luce" ? (casa === "box1" ? " del box" : " di casa") : ""}</h2><div class="small">${bills[0] ? (bills[0].fornitore || "") + " · ultima " + eur(bills[0].importo) : "Nessuna bolletta"}</div></div></div>
     ${seg}
-    ${unit ? unitBox(tipo, casa, bills, unit) : ""}
-    <div class="kpis"><div class="kpi"><span>Ogni 30 gg (12 mesi)</span><b class="num">${eur(per30)}</b></div><div class="kpi"><span>Nel ${yearNow}</span><b class="num">${eur(thisYear)}</b></div>
-      <div class="kpi"><span>${unit ? "Consumo 12 mesi" : "Bollette"}</span><b class="num">${unit ? Math.round(cons12) + " " + unit : bills.length}</b></div></div>
+    ${ar ? archNote(bills, ar) : ""}${unit ? unitBox(tipo, casa, bills, unit) : ""}
+    ${ar ? archView(bills, unit) : `<div class="kpis"><div class="kpi"><span>Ogni 30 gg (12 mesi)</span><b class="num">${eur(per30)}</b></div><div class="kpi"><span>Nel ${yearNow}</span><b class="num">${eur(thisYear)}</b></div>
+      <div class="kpi"><span>${unit ? "Consumo 12 mesi" : "Bollette"}</span><b class="num">${unit ? Math.round(cons12) + " " + unit : bills.length}</b></div></div>`}
     ${chart}
-    <div class="grid2 btnrow"><button class="btn primary" data-newbill="${tipo}/${casa}">${IC.plus} Nuova bolletta</button><button class="btn" data-pdfbill="${casa}">Leggi da PDF</button></div>
-    <div class="list">${bills.map(b => itemRow(b, { date: x => x.dal, sub: [b.dal && b.al ? dmy(b.dal) + " – " + dmy(b.al) : "", b.consumo != null && unit ? b.consumo + " " + unit : ""].filter(Boolean).join(" · ") })).join("")}</div>` };
+    ${ar ? `<div class="grid2 btnrow"><button class="btn" data-newbill="${tipo}/${casa}">${IC.plus} Bolletta finale</button><button class="btn" data-pdfbill="${casa}">Leggi da PDF</button><button class="btn" data-archform="${tipo}/${casa}">Modifica</button><button class="btn" data-riattiva="${tipo}/${casa}">Riattiva</button></div>` : `<div class="grid2 btnrow"><button class="btn primary" data-newbill="${tipo}/${casa}">${IC.plus} Nuova bolletta</button><button class="btn" data-pdfbill="${casa}">Leggi da PDF</button></div>`}
+    <div class="list">${bills.map(b => itemRow(b, { date: x => x.dal, sub: [b.dal && b.al ? dmy(b.dal) + " – " + dmy(b.al) : "", b.consumo != null && unit ? b.consumo + " " + unit : ""].filter(Boolean).join(" · ") })).join("")}</div>
+    ${ar ? "" : `<button class="btn block" data-archform="${tipo}/${casa}" style="margin-top:14px">Archivia questa fornitura</button>`}` };
 };
 
 // cost per unit (kWh or Smc) computed on the WHOLE bill: energy, transport, system charges, taxes and VAT, divided by consumption
@@ -1752,6 +1791,8 @@ document.addEventListener("click", async e => {
   const dg = t.closest("[data-defgest]"); if (dg) { const g = G().find(x => x.id === dg.dataset.defgest); return g && gestDefForm(g.casa, g); }
   const xg = t.closest("[data-xlsgest]"); if (xg) { const g = G().find(x => x.id === xg.dataset.xlsgest); toast("Preparo l'Excel…"); return downloadBlob(await buildWorkbook(g), `${caseNome(g.casa)} ${g.nome}.xlsx`); }
   const pb = t.closest("[data-pdfbill]"); if (pb) return pickPdf(pb.dataset.pdfbill);
+  const af = t.closest("[data-archform]"); if (af) return archForm(af.dataset.archform);
+  const ra = t.closest("[data-riattiva]"); if (ra) return archSave(ra.dataset.riattiva, null, "Riattivata");
   const nb = t.closest("[data-newbill]"); if (nb) { const [tp, cs] = nb.dataset.newbill.split("/"); return newBill(tp, cs); }
   const nm = t.closest("[data-newmov]"); if (nm) { const [cs, tp] = nm.dataset.newmov.split("/"); return movForm(null, { casa: cs || "casa1", tipo: tp || "casa", categoria: tp === "tari" ? todayISO().slice(0, 4) : undefined }); }
   if (t.closest("[data-newprom]")) return promForm();

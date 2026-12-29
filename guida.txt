@@ -2,7 +2,7 @@
 
 **Indirizzo dell'app:** https://comevuoitu.github.io/spese-casa-app/
 
-Versione della guida: 2.4.1. Vale per l'app 2.4.1 e per lo script 1.7. English version: in the app, Impostazioni, "Guida", then "English" (file `guide.txt`).
+Versione della guida: 2.5. Vale per l'app 2.5 e per lo script 1.7. English version: in the app, Impostazioni, "Guida", then "English" (file `guide.txt`).
 
 Questa guida è scritta per essere seguita da una persona oppure da un assistente AI che aiuta una persona. Ogni passaggio dice cosa fare, cosa si deve vedere alla fine e cosa fare se non succede. I nomi dei pulsanti sono scritti come compaiono sullo schermo, in italiano e, tra parentesi, in inglese, perché Google può mostrare l'una o l'altra lingua.
 
@@ -202,6 +202,17 @@ Cose utili da sapere:
 - Se la bolletta è già inserita (stesso numero di fattura), l'app apre quella esistente invece di crearne una nuova.
 - **Sola lettura:** il PDF viene letto sul tuo dispositivo e non viene salvato né inviato da nessuna parte. Archivia i PDF dove preferisci.
 - I PDF fatti da una scansione (foto della carta) non contengono testo e non si possono leggere.
+
+## Archiviare una fornitura che non usi più
+
+Se chiudi luce, gas o internet, per esempio perché hai tolto il gas:
+
+1. Apri la fornitura dalla pagina iniziale, scorri in fondo e tocca **Archivia questa fornitura**.
+2. Scegli la data di chiusura e, se vuoi, una nota (per esempio la lettura finale). Tocca **Archivia**.
+
+La fornitura sparisce dalla pagina iniziale. Sotto le forniture attive compare **In archivio**: da lì vedi lo storico, con il totale speso, i consumi e la tabella per anno. Non si cancella niente: le bollette restano nei movimenti, nell'Excel e nel foglio Google, e quelle da pagare restano nelle scadenze.
+
+Se arriva un'ultima bolletta, aprila dall'archivio e tocca **Bolletta finale**. Per tornare indietro tocca **Riattiva**.
 
 ## Sospendere un'assicurazione
 
